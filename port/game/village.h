@@ -5,7 +5,14 @@
 #include "area_doors.h"
 #include "event_days.h"
 #include "farm_intro.h"
-enum { HMBTN_VILLAGERS=37,HMBTN_VILLAGE_FLAGS=37*32 }; /* Original eventFlags[37]. */
+/* Slots 0..36 are the original eventFlags[37] residents; every original table
+ * (histories, talk ranges, art, birthdays) is indexed only by those. Slot 37
+ * onward is custom content that supplies its own data: HMBTN_CLAIRE is the
+ * first custom resident and a sixth marriage candidate. Custom flags live
+ * above the original range so no original script can reach them. */
+enum { HMBTN_ORIGINAL_VILLAGERS=37,HMBTN_CLAIRE=37,HMBTN_VILLAGERS=38,
+    HMBTN_ORIGINAL_VILLAGE_FLAGS=37*32,HMBTN_VILLAGE_FLAGS=38*32,
+    HMBTN_FLAG_CLAIRE_AFFECTION_1500=HMBTN_ORIGINAL_VILLAGE_FLAGS };
 enum { HMBTN_VILLAGER_TALKED_TODAY=0x200,HMBTN_VILLAGER_DAILY_GAIN=0x400 };
 typedef struct HmbtnVillager {
     HmbtnIntroActor actor;
@@ -43,6 +50,9 @@ typedef struct HmbtnVillage {
 } HmbtnVillage;
 typedef struct HmbtnVillagePack { unsigned count;uint32_t offsets[32]; } HmbtnVillagePack;
 void hmbtn_village_init(HmbtnVillage *v,const uint8_t *data,size_t size);
+/* Marriage candidates: Karen 3, Ann 7, Elli 9, Mary 14, Popuri 20, plus Claire.
+ * Affection (not friendship) is what a candidate accrues. */
+bool hmbtn_villager_is_bride(unsigned id);
 /* Construction flags are derived from session owners, never copied into flags[].
  * Managed flags are read-only through this interface. Standalone fixtures retain
  * the raw original flags when no domain loan is bound. */

@@ -16,7 +16,11 @@ typedef struct HmbtnHistory { const uint16_t *words;size_t count; } HmbtnHistory
 typedef struct HmbtnDoorRule { unsigned a,b,x,y,result; } HmbtnDoorRule;
 typedef struct HmbtnDoorScript { unsigned id,count;const HmbtnDoorRule *rules; } HmbtnDoorScript;
 #include "village_tables.inc"
-static bool girl(unsigned id) { return id==3 || id==7 || id==9 || id==14 || id==20; }
+bool hmbtn_villager_is_bride(unsigned id)
+{
+    return id==3 || id==7 || id==9 || id==14 || id==20 || id==HMBTN_CLAIRE;
+}
+static bool girl(unsigned id) { return hmbtn_villager_is_bride(id); }
 bool hmbtn_village_flag(const HmbtnVillage *v,unsigned id)
 {
     if(!v || id>=HMBTN_VILLAGE_FLAGS) return false;
@@ -50,6 +54,9 @@ void hmbtn_village_init(HmbtnVillage *v,const uint8_t *data,size_t size)
 }
 static int history(const HmbtnVillage *v,unsigned id)
 {
+    /* Custom residents have no original route history; they keep the empty
+     * schedule (offscreen, location 54) until content supplies one. */
+    if(id>=HMBTN_ORIGINAL_VILLAGERS) return -1;
     const HmbtnHistory *h=&histories[id];size_t i=0;
     while(i<h->count) {
         unsigned op=h->words[i++];
@@ -211,10 +218,11 @@ static void daily_affinity(HmbtnVillage *v)
         p->friendship=(unsigned)(friendship<0 ? 0 : friendship>255 ? 255 : friendship);
         p->talk_flags &= (uint16_t)~(HMBTN_VILLAGER_TALKED_TODAY|HMBTN_VILLAGER_DAILY_GAIN);
     }
-    static const unsigned girls[]={3,7,9,14,20};
+    static const unsigned girls[]={3,7,9,14,20,HMBTN_CLAIRE};
     static const unsigned flags[]={EVENT_FLAG_KAREN_AFFECTION_1500,EVENT_FLAG_ANN_AFFECTION_1500,
-        EVENT_FLAG_ELLI_AFFECTION_1500,EVENT_FLAG_MARY_AFFECTION_1500,EVENT_FLAG_POPURI_AFFECTION_1500};
-    for(unsigned i=0;i<5;++i) if(v->people[girls[i]].affection>1500) v->flags[flags[i]]=true;
+        EVENT_FLAG_ELLI_AFFECTION_1500,EVENT_FLAG_MARY_AFFECTION_1500,EVENT_FLAG_POPURI_AFFECTION_1500,
+        HMBTN_FLAG_CLAIRE_AFFECTION_1500};
+    for(unsigned i=0;i<6;++i) if(v->people[girls[i]].affection>1500) v->flags[flags[i]]=true;
 }
 void hmbtn_village_clock(HmbtnVillage *v,const HmbtnFarmClock *clock,unsigned changes,
     unsigned weather,bool wedding_offer_pending)

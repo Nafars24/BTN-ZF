@@ -193,7 +193,8 @@ invalid:
 }
 bool hmbtn_village_talk_range(unsigned id,uint32_t *offset,size_t *size)
 {
-    if(!id || id>=HMBTN_VILLAGERS || !offset || !size) return false;
+    /* talk_ranges covers only the original residents; custom ones bring their own text. */
+    if(!id || id>=HMBTN_ORIGINAL_VILLAGERS || !offset || !size) return false;
     *offset=talk_ranges[id][0];*size=talk_ranges[id][1]-*offset;return *size>0 && *size<=8192;
 }
 bool hmbtn_village_talk_open(HmbtnVillageTalk *t,unsigned id,const uint8_t *data,size_t size,

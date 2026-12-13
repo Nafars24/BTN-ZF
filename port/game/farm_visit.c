@@ -129,7 +129,7 @@ unsigned hmbtn_farm_event_trigger(const HmbtnFarmTriggers *t,const HmbtnVillage 
             const unsigned who=p[13];
             if(who>=HMBTN_VILLAGERS && who!=50 && who!=51) continue;
             if((who==50 && !v->horse) || (who==51 && !v->dog)) continue;
-            const bool bride=who==3 || who==7 || who==9 || who==14 || who==20;
+            const bool bride=hmbtn_villager_is_bride(who);
             const unsigned bond=who==50 ? v->horse->affection : who==51 ? v->dog->affection
                 : bride ? v->people[who].affection : v->people[who].friendship,amount=hmbtn_read_le16(p+14);
             if((flags&0x4000u) ? bond>amount : bond<amount) continue;
@@ -217,7 +217,7 @@ HmbtnEventResult hmbtn_farm_visit_command(HmbtnFarmVisit *visit,HmbtnFarmIntro *
         if(a!=32 || b!=1 || !((x==-20 && y==-1000) || (x==20 && y==1000))) break;
         for(unsigned id=1;id<HMBTN_VILLAGERS;++id) if(id!=27 && id!=33) {
             HmbtnVillager *p=&v->people[id];
-            const bool bride=id==3 || id==7 || id==9 || id==14 || id==20;
+            const bool bride=hmbtn_villager_is_bride(id);
             const int n=(int)(bride ? p->affection : p->friendship)+(bride ? y : x),limit=bride ? 65535 : 255;
             if(bride) p->affection=(unsigned)(n<0 ? 0 : n>limit ? limit : n);
             else p->friendship=(unsigned)(n<0 ? 0 : n>limit ? limit : n);

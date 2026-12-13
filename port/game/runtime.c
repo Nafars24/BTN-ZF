@@ -117,7 +117,7 @@ static HmbtnEventResult animal_command(void *context,const HmbtnEventCommand *c,
         /* event_cmd_apply_var_table: bachelorettes use affection, others friendship. */
         for(unsigned i=1;i<HMBTN_VILLAGERS;++i) if(i!=27 && i!=33) {
             HmbtnVillager *v=&s->session->village.people[i];
-            if(i==3 || i==7 || i==9 || i==14 || i==20) v->affection=v->affection>1000 ? v->affection-1000 : 0;
+            if(hmbtn_villager_is_bride(i)) v->affection=v->affection>1000 ? v->affection-1000 : 0;
             else v->friendship=v->friendship>20 ? v->friendship-20 : 0;
         }
         for(unsigned i=0;i<7;++i) s->session->menu.stats.helper_affection[i]=s->session->menu.stats.helper_affection[i]>20 ? s->session->menu.stats.helper_affection[i]-20 : 0;
