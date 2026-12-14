@@ -1,0 +1,28 @@
+# Thomas (mayor), original art for Back To Nature Reborn.
+# Frames are full-size; the game box-filters them to each variant height.
+villager 17
+# variant <name> <height in game pixels>; F6 in game cycles original/small/large
+variant small 44
+variant large 132
+# Which sheet direction each game facing (0..3) uses. Swap here if one looks wrong.
+facing 0 up
+facing 1 left
+facing 2 down
+facing 3 right
+# frame <direction> <phase 0..3> <file>; phases: idle, walk A, idle, walk B
+frame down 0 r0_c0.png
+frame down 1 r0_c1.png
+frame down 2 r0_c0.png
+frame down 3 r0_c3.png
+frame up 0 r1_c0.png
+frame up 1 r1_c1.png
+frame up 2 r1_c0.png
+frame up 3 r1_c3.png
+frame left 0 r2_c0.png
+frame left 1 r2_c1.png
+frame left 2 r2_c0.png
+frame left 3 r2_c3.png
+frame right 0 r3_c0.png
+frame right 1 r3_c1.png
+frame right 2 r3_c0.png
+frame right 3 r3_c3.png

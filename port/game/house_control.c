@@ -124,14 +124,13 @@ static void control_tick(HmbtnHouseControl *s,HmbtnIntroActor *p,
         p->sprite=(HmbtnAnimationPlayer){(uint16_t)animation,0,0}; p->animation_done=false;
     }
     if (!s->mode) p->sprite=(HmbtnAnimationPlayer){(uint16_t)(riding ? 54 : s->carrying_big ? 41 : s->carrying ? 27 : 0),(uint16_t)p->facing,0};
+    /* Facing 0 up-screen (-z), 1 left (-x), 2 down-screen (+z), 3 right (+x); a table keeps
+     * MSVC Release and GCC identical. */
+    static const int32_t heading[4][2]={{0,-1},{-1,0},{0,1},{1,0}};
+    const unsigned face=p->facing&3u;
     int32_t dx=0,dz=0;
-    if (s->mode) {
-        if (p->facing&1u) dx=p->facing==1 ? -speed : speed;
-        else dz=p->facing==0 ? -speed : speed;
-    }
-    int32_t ahead[3]={p->position[0]+dx,p->position[1],p->position[2]+dz};
-    if (p->facing&1u) ahead[0]+=p->facing==1 ? -48 : 48;
-    else ahead[2]+=p->facing==0 ? -48 : 48;
+    if (s->mode) { dx=heading[face][0]*speed;dz=heading[face][1]*speed; }
+    int32_t ahead[3]={p->position[0]+dx+heading[face][0]*48,p->position[1],p->position[2]+dz+heading[face][1]*48};
     const unsigned occupant=s->mode ? hmbtn_farm_field_probe(field,ahead) : 0;
     if(occupant && !s->carrying_big && run && speed && hmbtn_farm_field_can_hop(field,p->position,p->facing)) {
         s->jumping=s->jump_started=true;s->jump_velocity=-80;

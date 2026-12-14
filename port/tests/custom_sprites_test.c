@@ -5,14 +5,14 @@
 int main(void)
 {
     CHECK(hmbtn_custom_sprites_load(HMBTN_CUSTOM_ASSETS "/..")>=1);
-    /* Original art is selected until F6 cycles. */
-    CHECK(!hmbtn_custom_sprite(4,2,0,0));
+    /* New art is the default (44 px); F6 cycles large -> original -> small. */
     char label[48];
-    CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==1);
+    CHECK(hmbtn_custom_sprite(17,2,0,0) && hmbtn_custom_sprite(17,2,1,0));
+    CHECK(hmbtn_custom_sprite(17,0,0,0)->rgba!=hmbtn_custom_sprite(4,0,0,0)->rgba);
     const HmbtnCustomImage *small=hmbtn_custom_sprite(4,2,0,0);
     CHECK(small && small->height>=42 && small->height<=46 && small->rgba);
-    CHECK(strstr(label,"44"));
-    CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==2);
+    CHECK(hmbtn_custom_sprite(17,2,0,0)->height==small->height || hmbtn_custom_sprite(17,2,0,0)->height>=42);
+    CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==2 && strstr(label,"132"));
     const HmbtnCustomImage *large=hmbtn_custom_sprite(4,2,0,0);
     CHECK(large && large->height>=128 && large->height<=136 && large->height>small->height*2);
     /* Walking uses different frames from standing; other villagers stay original. */
@@ -25,7 +25,7 @@ int main(void)
     unsigned painted=0;for(unsigned i=3;i<sizeof(frame);i+=4) painted+=frame[i]==255;
     CHECK(painted>200);
     hmbtn_custom_image_draw(large,-10,5,frame,320,240);
-    CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==0 && !hmbtn_custom_sprite(4,2,0,0));
+    CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==0 && !hmbtn_custom_sprite(4,2,0,0) && !hmbtn_custom_sprite(17,2,0,0));
     hmbtn_custom_sprites_reset();
     puts("Custom sprites: manifest, variants, facing, walk phases, drawing and clipping passed");
     return 0;

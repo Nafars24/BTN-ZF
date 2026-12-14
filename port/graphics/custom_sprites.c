@@ -158,6 +158,7 @@ unsigned hmbtn_custom_sprites_load(const char *extra_root)
         snprintf(folder,sizeof(folder),"%s../../../assets/custom",base);scan(folder);
     }
     scan("assets/custom");
+    if(character_count) mode=1; /* New art is the default; F6 cycles back to the original. */
     return character_count;
 }
 
