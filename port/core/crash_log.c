@@ -6,6 +6,12 @@
 #include <stdint.h>
 #include <SDL3/SDL.h>
 static char log_path[1024];
+static FILE *run_log;
+static void SDLCALL log_to_file(void *userdata,int category,SDL_LogPriority priority,const char *message)
+{
+    (void)userdata;(void)category;(void)priority;
+    if(run_log) { fputs(message,run_log);fputc('\n',run_log);fflush(run_log); }
+}
 static LONG WINAPI crash_filter(EXCEPTION_POINTERS *e)
 {
     FILE *f=fopen(log_path,"a");
@@ -34,6 +40,17 @@ void hmbtn_crash_log_install(void)
     char *pref=SDL_GetPrefPath("btnreborn","BackToNatureReborn");
     if(!pref) return;
     snprintf(log_path,sizeof(log_path),"%scrash.log",pref);
+    /* Everything the game prints (including the error that closes it) goes to last-run.log. */
+    char run_path[1024];
+    snprintf(run_path,sizeof(run_path),"%slast-run.log",pref);
+    run_log=fopen(run_path,"w");
+    if(run_log) {
+        setvbuf(run_log,NULL,_IONBF,0);
+        SDL_SetLogOutputFunction(log_to_file,NULL);
+        FILE *out=freopen(run_path,"a",stdout);FILE *err=freopen(run_path,"a",stderr);
+        if(out) setvbuf(stdout,NULL,_IONBF,0);
+        if(err) setvbuf(stderr,NULL,_IONBF,0);
+    }
     SDL_free(pref);
     SetUnhandledExceptionFilter(crash_filter);
 }
