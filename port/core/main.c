@@ -5,6 +5,7 @@
 #include <string.h>
 #include <SDL3/SDL_main.h>
 #include "app.h"
+#include "crash_log.h"
 #include "psx_data.h"
 #include "disc_import.h"
 #include "data_directory.h"
@@ -44,6 +45,7 @@ static bool pair(const char *value,unsigned *first,unsigned *second)
 
 int main(int argc, char **argv)
 {
+    hmbtn_crash_log_install();
     HmbtnAppOptions options = {0};
     hmbtn_farm_clock_init(&options.preview_clock);
     bool diagnostics = false;

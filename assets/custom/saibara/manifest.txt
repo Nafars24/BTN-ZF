@@ -5,9 +5,9 @@ villager 4
 variant small 44
 variant large 132
 # Which sheet direction each game facing (0..3) uses. Swap here if one looks wrong.
-facing 0 up
+facing 0 down
 facing 1 left
-facing 2 down
+facing 2 up
 facing 3 right
 # frame <direction> <phase 0..3> <file>; phases: idle, walk A, idle, walk B
 frame down 0 r0_c0.png

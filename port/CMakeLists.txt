@@ -137,9 +137,12 @@ target_include_directories(hmbtn_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gener
 target_link_libraries(hmbtn_host PUBLIC hmbtn_port_core SDL3::SDL3)
 set_target_properties(hmbtn_host PROPERTIES C_EXTENSIONS OFF)
 
-add_executable(hmbtn_native core/main.c)
+add_executable(hmbtn_native core/main.c core/crash_log.c)
 target_link_libraries(hmbtn_native PRIVATE hmbtn_host)
 set_target_properties(hmbtn_native PROPERTIES C_EXTENSIONS OFF)
+if(MSVC)
+    target_link_options(hmbtn_native PRIVATE /MAP)
+endif()
 if(MINGW)
     target_link_options(hmbtn_native PRIVATE -static)
 endif()
