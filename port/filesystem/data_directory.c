@@ -12,7 +12,7 @@ bool hmbtn_data_directory_available(const char *root)
 }
 char *hmbtn_user_data_directory(void)
 {
-    char *base=SDL_GetPrefPath("hmbtn","HarvestMoonBTN");
+    char *base=SDL_GetPrefPath("btnreborn","BackToNatureReborn");
     if(!base) return NULL;
     char *path=NULL;SDL_asprintf(&path,"%sdata",base);SDL_free(base);return path;
 }

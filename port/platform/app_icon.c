@@ -14,9 +14,9 @@ void hmbtn_app_shortcuts(void)
 #ifndef _WIN32
     const char *image=SDL_getenv("APPIMAGE");
     if(!image || image[0]!='/') return;
-    char *base=SDL_GetPrefPath("hmbtn","HarvestMoonBTN");if(!base) return;
+    char *base=SDL_GetPrefPath("btnreborn","BackToNatureReborn");if(!base) return;
     char *installed=NULL,*icon=NULL,*temporary=NULL;
-    SDL_asprintf(&installed,"%sHarvestMoonBTN.AppImage",base);
+    SDL_asprintf(&installed,"%sBackToNatureReborn.AppImage",base);
     SDL_asprintf(&icon,"%shmbtn-native.png",base);
     SDL_asprintf(&temporary,"%sapplication.tmp",base);
     if(!installed || !icon || !temporary) goto done;
@@ -51,7 +51,7 @@ void hmbtn_app_shortcuts(void)
             out=SDL_IOFromFile(path,"wb");
             if(out) {
                 char *entry=NULL;
-                SDL_asprintf(&entry,"[Desktop Entry]\nType=Application\nName=Harvest Moon BTN (PC)\nExec=\"%s\"\nIcon=%s\nTerminal=false\nCategories=Game;RolePlaying;\n",escaped,icon);
+                SDL_asprintf(&entry,"[Desktop Entry]\nType=Application\nName=Back To Nature Reborn (PC)\nExec=\"%s\"\nIcon=%s\nTerminal=false\nCategories=Game;RolePlaying;\n",escaped,icon);
                 if(entry) { SDL_WriteIO(out,entry,SDL_strlen(entry));SDL_free(entry); }
                 SDL_CloseIO(out);chmod(path,0755);
             }

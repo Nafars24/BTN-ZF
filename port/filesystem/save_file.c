@@ -5,7 +5,7 @@
 #include <inttypes.h>
 char *hmbtn_save_default_path(void)
 {
-    char *base=SDL_GetPrefPath("hmbtn","HarvestMoonBTN"),*path=NULL;
+    char *base=SDL_GetPrefPath("btnreborn","BackToNatureReborn"),*path=NULL;
     if(base) SDL_asprintf(&path,"%sfarm.hms",base);
     SDL_free(base);return path;
 }

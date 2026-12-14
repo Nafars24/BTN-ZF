@@ -11,18 +11,18 @@ SetCompressor /SOLID lzma
 !error "Define PAYLOAD: runtime-only CMake installation directory"
 !endif
 !ifndef OUTPUT
-!define OUTPUT "HarvestMoonBTN-${VERSION}-windows-x64-setup.exe"
+!define OUTPUT "BackToNatureReborn-${VERSION}-windows-x64-setup.exe"
 !endif
-Name "Harvest Moon BTN (PC)"
+Name "Back To Nature Reborn (PC)"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\HarvestMoonBTN"
-InstallDirRegKey HKCU "Software\HarvestMoonBTN" "InstallDir"
+InstallDir "$LOCALAPPDATA\Programs\BackToNatureReborn"
+InstallDirRegKey HKCU "Software\BackToNatureReborn" "InstallDir"
 !define MUI_ICON "${PAYLOAD}\hmbtn-native.ico"
 !define MUI_UNICON "${PAYLOAD}\hmbtn-native.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchGame
-!define MUI_FINISHPAGE_RUN_TEXT "Iniciar Harvest Moon BTN"
+!define MUI_FINISHPAGE_RUN_TEXT "Iniciar Back To Nature Reborn"
 !define MUI_FINISHPAGE_TEXT "O porte nativo foi instalado.$\r$\nOs dados extraidos ficam na pasta do usuario e sao preservados nas atualizacoes.$\r$\n$\r$\nEste porte ainda e parcial; o jogo completo esta em desenvolvimento."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${PAYLOAD}\licenses\CC0.txt"
@@ -80,15 +80,15 @@ Section "Porte nativo" Main
     File "${PAYLOAD}\README.txt"
     File /r "${PAYLOAD}\licenses"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
-    CreateDirectory "$SMPROGRAMS\Harvest Moon BTN"
-    CreateShortCut "$SMPROGRAMS\Harvest Moon BTN\Harvest Moon BTN.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
-    CreateShortCut "$SMPROGRAMS\Harvest Moon BTN\Preparar dados.lnk" "$INSTDIR\hmbtn_native.exe" "--setup" "$INSTDIR\hmbtn-native.ico"
-    CreateShortCut "$DESKTOP\Harvest Moon BTN.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
-    WriteRegStr HKCU "Software\HarvestMoonBTN" "InstallDir" "$INSTDIR"
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HarvestMoonBTN" "DisplayName" "Harvest Moon BTN (PC)"
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HarvestMoonBTN" "DisplayVersion" "${VERSION}"
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HarvestMoonBTN" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HarvestMoonBTN" "DisplayIcon" "$INSTDIR\hmbtn-native.ico"
+    CreateDirectory "$SMPROGRAMS\Back To Nature Reborn"
+    CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Back To Nature Reborn.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
+    CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Preparar dados.lnk" "$INSTDIR\hmbtn_native.exe" "--setup" "$INSTDIR\hmbtn-native.ico"
+    CreateShortCut "$DESKTOP\Back To Nature Reborn.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
+    WriteRegStr HKCU "Software\BackToNatureReborn" "InstallDir" "$INSTDIR"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "DisplayName" "Back To Nature Reborn (PC)"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "DisplayVersion" "${VERSION}"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "DisplayIcon" "$INSTDIR\hmbtn-native.ico"
     ${If} $DiscPath != ""
         DetailPrint "Extraindo recursos do jogo..."
         ExecWait '"$INSTDIR\hmbtn_native.exe" --import-bin "$DiscPath"' $0
@@ -99,10 +99,10 @@ Section "Porte nativo" Main
 SectionEnd
 Section "Uninstall"
     SetShellVarContext current
-    Delete "$DESKTOP\Harvest Moon BTN.lnk"
-    Delete "$SMPROGRAMS\Harvest Moon BTN\Harvest Moon BTN.lnk"
-    Delete "$SMPROGRAMS\Harvest Moon BTN\Preparar dados.lnk"
-    RMDir "$SMPROGRAMS\Harvest Moon BTN"
+    Delete "$DESKTOP\Back To Nature Reborn.lnk"
+    Delete "$SMPROGRAMS\Back To Nature Reborn\Back To Nature Reborn.lnk"
+    Delete "$SMPROGRAMS\Back To Nature Reborn\Preparar dados.lnk"
+    RMDir "$SMPROGRAMS\Back To Nature Reborn"
     Delete "$INSTDIR\hmbtn_native.exe"
     Delete "$INSTDIR\SDL3.dll"
     Delete "$INSTDIR\hmbtn-native.ico"
@@ -113,7 +113,7 @@ Section "Uninstall"
     RMDir "$INSTDIR\licenses"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir "$INSTDIR"
-    DeleteRegKey HKCU "Software\HarvestMoonBTN"
-    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\HarvestMoonBTN"
+    DeleteRegKey HKCU "Software\BackToNatureReborn"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn"
     ; User resources/saves are outside INSTDIR. Never delete them here.
 SectionEnd

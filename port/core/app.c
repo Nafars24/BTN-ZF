@@ -147,11 +147,11 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             SDL_free(save_path);hmbtn_host_close(&host);
             return 1;
         }
-        if (!SDL_SetWindowTitle(host.window, options->debug_start || options->debug_money ? "Harvest Moon BTN - Debug profile"
-                : options->area_preview ? "Harvest Moon BTN - Region gameplay preview"
-                : options->house_preview ? "Harvest Moon BTN - House movement preview"
-                : options->intro_preview || options->childhood_preview ? "Harvest Moon BTN - Opening event preview"
-                : scene ? "Harvest Moon BTN - Farm geometry preview" : "Harvest Moon: Back to Nature")) {
+        if (!SDL_SetWindowTitle(host.window, options->debug_start || options->debug_money ? "Back To Nature Reborn - Debug profile"
+                : options->area_preview ? "Back To Nature Reborn - Region gameplay preview"
+                : options->house_preview ? "Back To Nature Reborn - House movement preview"
+                : options->intro_preview || options->childhood_preview ? "Back To Nature Reborn - Opening event preview"
+                : scene ? "Back To Nature Reborn - Farm geometry preview" : "Back To Nature Reborn")) {
             SDL_Log("Cannot update window title: %s", SDL_GetError());
         }
         if (preview) puts("Title assets loaded: Natsume, intro, menu and registration. New Game reaches the initial house with movement; native saves use the user slot; full gameplay and demo remain pending.");

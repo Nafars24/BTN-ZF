@@ -4,16 +4,16 @@ This package contains only the native port and its built-in resource importer.
 It does not contain a PS1 emulator, MIPS executables, Sony SDK or game resources.
 The full game is not yet ported. Overnight progression and saves remain pending.
 
-Start Harvest Moon BTN from the application menu. On the first launch, select
+Start Back To Nature Reborn from the application menu. On the first launch, select
 an American SLUS_011.15 MODE2/2352 .bin (compatible translations are accepted).
 You can also drop the .bin onto the preparation window. Python is not required.
 The disc image is not copied or modified; only resource files are extracted.
 A native-import.json lists the source path, files, sizes and SHA-256 hashes.
 
 Resources are installed per user, separately from application files:
-  Linux:   $XDG_DATA_HOME/hmbtn/HarvestMoonBTN/data
-           (normally ~/.local/share/hmbtn/HarvestMoonBTN/data)
-  Windows: %APPDATA%\hmbtn\HarvestMoonBTN\data
+  Linux:   $XDG_DATA_HOME/btnreborn/BackToNatureReborn/data
+           (normally ~/.local/share/btnreborn/BackToNatureReborn/data)
+  Windows: %APPDATA%\btnreborn\BackToNatureReborn\data
 
 Updates and uninstall keep these resources. The app never overwrites an existing
 import. Remove/rename that data directory deliberately to import another disc.

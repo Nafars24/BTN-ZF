@@ -1,31 +1,27 @@
 <div align="center">
 
-# Harvest Moon: Back to Nature — PC Port
+# Back To Nature Reborn
 
 
 
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases/latest/download/HarvestMoonBTN-windows-x64-setup.exe">
+<a href="https://github.com/Nafars24/BTN-ZF/releases/download/latest/BackToNatureReborn-windows-x64-setup.exe">
   <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows">
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases/latest/download/HarvestMoonBTN-linux-x86_64.AppImage">
-  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux">
-</a>
-&nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases">
+<a href="https://github.com/Nafars24/BTN-ZF/releases">
   <img height="24" src="https://img.shields.io/badge/All_Releases-GitHub-24292e?style=for-the-badge&logo=github&logoColor=white" alt="All Releases">
 </a>
 
 
 
 
-**A personal project to port Harvest Moon: Back to Nature (PlayStation) natively to Linux and Windows.**
+**A fan-made total conversion of Harvest Moon: Back to Nature (PlayStation), running natively on Linux and Windows.**
 
 
 **[ Game files are not included due to copyright restrictions. During the first launch, you will need to provide your original game .bin file. ]**
 
 
-*Based on the [hmbtn-decomp](https://github.com/coalslav/hmbtn-decomp) decompilation project by coalslav.*
+*Built on the [HarvestMoonBTN-Port](https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port) native port (CC0), which is based on the [hmbtn-decomp](https://github.com/coalslav/hmbtn-decomp) decompilation project by coalslav.*
 
 > **Status: playable partial port — title, opening, farmhouse, farm, village, farming and native saves.** Core systems are progressing, but this is not yet the complete game.
 

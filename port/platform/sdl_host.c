@@ -8,7 +8,7 @@ bool hmbtn_host_open(HmbtnHost *host)
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         return false;
     }
-    host->window = SDL_CreateWindow("Harvest Moon BTN - Base nativa (M1)",
+    host->window = SDL_CreateWindow("Back To Nature Reborn - Base nativa (M1)",
         HMBTN_SCREEN_WIDTH * 3, HMBTN_SCREEN_HEIGHT * 3,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!host->window || !SDL_SetWindowMinimumSize(host->window,

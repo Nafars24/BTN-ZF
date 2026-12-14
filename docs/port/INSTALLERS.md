@@ -43,9 +43,9 @@ cópias manuais do arquivo fonte em outras pastas.
 
 ## Destino dos dados
 
-- Linux: `$XDG_DATA_HOME/hmbtn/HarvestMoonBTN/data`, normalmente
-  `~/.local/share/hmbtn/HarvestMoonBTN/data`.
-- Windows: `%APPDATA%\hmbtn\HarvestMoonBTN\data`.
+- Linux: `$XDG_DATA_HOME/btnreborn/BackToNatureReborn/data`, normalmente
+  `~/.local/share/btnreborn/BackToNatureReborn/data`.
+- Windows: `%APPDATA%\btnreborn\BackToNatureReborn\data`.
 - Projeto/desenvolvimento: `--data DIR` continua prioritário. `data/` no projeto
   ainda funciona, sem subpasta de idioma. O instalador não depende do repositório.
 
@@ -94,7 +94,7 @@ cpack --config build/native-release/CPackConfig.cmake -G RPM -B build/artifacts
 cmake --install build/native-release --prefix "$PWD/build/AppDir/usr"
 python3 port/packaging/audit_payload.py build/AppDir
 python3 port/packaging/download_appimage_tools.py build/appimage-tools
-python3 port/packaging/appimage.py build/AppDir build/artifacts/HarvestMoonBTN-linux-x86_64.AppImage \
+python3 port/packaging/appimage.py build/AppDir build/artifacts/BackToNatureReborn-linux-x86_64.AppImage \
   --tool build/appimage-tools/appimagetool.AppImage --runtime build/appimage-tools/runtime-x86_64
 ```
 
@@ -110,7 +110,7 @@ Windows, em PowerShell após configurar/compilar o host com MSVC e NSIS:
 cmake --install build/native-release --config Release --prefix build/runtime
 python port/packaging/audit_payload.py build/runtime
 $payload = (Resolve-Path build/runtime).Path
-$output = Join-Path $PWD 'build/artifacts/HarvestMoonBTN-windows-x64-setup.exe'
+$output = Join-Path $PWD 'build/artifacts/BackToNatureReborn-windows-x64-setup.exe'
 New-Item -ItemType Directory -Force build/artifacts | Out-Null
 & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "/DPAYLOAD=$payload" "/DOUTPUT=$output" port/packaging/windows.nsi
 ```

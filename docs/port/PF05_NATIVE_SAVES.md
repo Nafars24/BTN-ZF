@@ -132,7 +132,7 @@ Um arquivo explícito evita compartilhar o slot normal durante testes:
 O primeiro comando permite usar a cama sem repetir a abertura. O segundo retoma
 diretamente; o terceiro abre o título usando esse mesmo slot para Continue.
 O diretório pai de um caminho explícito precisa existir. O padrão é `farm.hms`
-na pasta retornada por `SDL_GetPrefPath("hmbtn", "HarvestMoonBTN")`, ao lado da
+na pasta retornada por `SDL_GetPrefPath("btnreborn", "BackToNatureReborn")`, ao lado da
 pasta de recursos do usuário e independente de `--data`. Nenhum BIN ou recurso
 proprietário é incorporado ao save ou adicionado ao Git.
 

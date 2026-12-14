@@ -24,7 +24,7 @@ bool hmbtn_preferences_bind(HmbtnPreferences *p,unsigned binding,SDL_Scancode ke
 }
 char *hmbtn_preferences_path(void)
 {
-    char *base=SDL_GetPrefPath("hmbtn","HarvestMoonBTN"),*path=NULL;
+    char *base=SDL_GetPrefPath("btnreborn","BackToNatureReborn"),*path=NULL;
     if(base) SDL_asprintf(&path,"%ssettings.ini",base);
     SDL_free(base);return path;
 }

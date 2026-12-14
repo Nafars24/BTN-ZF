@@ -2,15 +2,11 @@
 
 # Harvest Moon: Back to Nature — PC Port
 
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases/latest/download/HarvestMoonBTN-windows-x64-setup.exe">
+<a href="https://github.com/Nafars24/BTN-ZF/releases/download/latest/BackToNatureReborn-windows-x64-setup.exe">
   <img height="24" src="https://img.shields.io/badge/Windows-Download_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows">
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases/latest/download/HarvestMoonBTN-linux-x86_64.AppImage">
-  <img height="24" src="https://img.shields.io/badge/Linux-Download_AppImage-1793D1?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux">
-</a>
-&nbsp;&nbsp;
-<a href="https://github.com/ViniciusJesus-art/HarvestMoonBTN-Port/releases">
+<a href="https://github.com/Nafars24/BTN-ZF/releases">
   <img height="24" src="https://img.shields.io/badge/All_Releases-GitHub-24292e?style=for-the-badge&logo=github&logoColor=white" alt="All Releases">
 </a>
 

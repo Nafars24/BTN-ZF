@@ -45,7 +45,7 @@ O aviso usa tempo de apresentação, sem alterar o save ou a simulação.
 | Controles | Remapeamento das 14 entradas PS1 no teclado, nomes das teclas e restauração dos padrões. Teclas em conflito são trocadas; Esc/F11 ficam reservados. O mapeamento padrão de gamepad é mantido. |
 
 Preferências são gravadas em `settings.ini`, no diretório de preferências
-`hmbtn/HarvestMoonBTN` do usuário. Arquivo ausente usa os padrões; arquivo
+`btnreborn/BackToNatureReborn` do usuário. Arquivo ausente usa os padrões; arquivo
 inválido restaura padrões na memória e informa o diagnóstico no log.
 Falhas ao aplicar uma configuração de vídeo restauram a seleção anterior;
 falhas de gravação aparecem no menu. F11 também persiste a escolha de tela cheia.

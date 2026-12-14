@@ -75,7 +75,7 @@ jobs:
       - name: Build AppImage with bundled SDL backends
         if: ${{ contains(fromJSON('["Todos","Linux","AppImage"]'), inputs.package) }}
         run: |
-          python3 port/packaging/appimage.py build/AppDir build/artifacts/HarvestMoonBTN-linux-x86_64.AppImage --tool build/appimage-tools/appimagetool.AppImage --runtime build/appimage-tools/runtime-x86_64
+          python3 port/packaging/appimage.py build/AppDir build/artifacts/BackToNatureReborn-linux-x86_64.AppImage --tool build/appimage-tools/appimagetool.AppImage --runtime build/appimage-tools/runtime-x86_64
           python3 port/packaging/audit_payload.py build/AppDir
       - name: Smoke test staged runtime and AppImage without FUSE
         if: ${{ contains(fromJSON('["Todos","Linux","AppImage"]'), inputs.package) }}
@@ -84,14 +84,14 @@ jobs:
           SDL_RENDER_DRIVER: software
         run: |
           build/AppDir/usr/bin/hmbtn_native --diagnostics
-          build/artifacts/HarvestMoonBTN-linux-x86_64.AppImage --appimage-extract-and-run --window-test --frames 3
+          build/artifacts/BackToNatureReborn-linux-x86_64.AppImage --appimage-extract-and-run --window-test --frames 3
       - name: Checksums
         working-directory: build/artifacts
         run: |
           find . -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS-linux.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: HarvestMoonBTN-linux-x64
+          name: BackToNatureReborn-linux-x64
           path: |
             build/artifacts/*.AppImage
             build/artifacts/*.deb
@@ -132,14 +132,14 @@ jobs:
           }
           New-Item -ItemType Directory -Force build/artifacts | Out-Null
           $payload = (Resolve-Path build/runtime).Path
-          $output = Join-Path $PWD 'build/artifacts/HarvestMoonBTN-windows-x64-setup.exe'
+          $output = Join-Path $PWD 'build/artifacts/BackToNatureReborn-windows-x64-setup.exe'
           & $nsis "/DPAYLOAD=$payload" "/DOUTPUT=$output" port/packaging/windows.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $hash = (Get-FileHash $output -Algorithm SHA256).Hash.ToLower()
-          "$hash  HarvestMoonBTN-windows-x64-setup.exe" | Out-File -Encoding ascii build/artifacts/SHA256SUMS-windows.txt
+          "$hash  BackToNatureReborn-windows-x64-setup.exe" | Out-File -Encoding ascii build/artifacts/SHA256SUMS-windows.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: HarvestMoonBTN-windows-x64
+          name: BackToNatureReborn-windows-x64
           path: |
             build/artifacts/*setup.exe
             build/artifacts/SHA256SUMS-windows.txt
@@ -155,7 +155,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: HarvestMoonBTN-*
+          pattern: BackToNatureReborn-*
           path: release-files
           merge-multiple: true
       - name: Publish selected packages
@@ -165,4 +165,4 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
           TARGET_COMMIT: ${{ github.sha }}
         run: |
-          gh release create "$RELEASE_TAG" release-files/* --target "$TARGET_COMMIT" --title "Harvest Moon BTN $RELEASE_TAG" --generate-notes
+          gh release create "$RELEASE_TAG" release-files/* --target "$TARGET_COMMIT" --title "Back To Nature Reborn $RELEASE_TAG" --generate-notes

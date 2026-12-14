@@ -1,0 +1,91 @@
+name: Latest Windows installer
+
+# Every push to main rebuilds the Windows installer and replaces the single
+# rolling release tagged "latest", so the download link never changes:
+# https://github.com/Nafars24/BTN-ZF/releases/download/latest/BackToNatureReborn-windows-x64-setup.exe
+# The installer never contains game data; the player selects their own disc.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'port/**'
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - '.github/workflows/latest.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: latest-windows
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Configure Windows x64 with static SDL and CRT
+        run: cmake -S . -B build/native-package -A x64 -DHMBTN_BUILD_NATIVE=ON -DCMAKE_DISABLE_FIND_PACKAGE_SDL3=ON
+      - name: Build and test
+        run: |
+          cmake --build build/native-package --config Release --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir build/native-package -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Stage runtime (no repository or disc files)
+        run: |
+          cmake --install build/native-package --config Release --prefix build/runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python port/packaging/audit_payload.py build/runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Create per-user EXE installer with disc selection
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) {
+            choco install nsis --no-progress -y
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          New-Item -ItemType Directory -Force build/artifacts | Out-Null
+          $payload = (Resolve-Path build/runtime).Path
+          $output = Join-Path $PWD 'build/artifacts/BackToNatureReborn-windows-x64-setup.exe'
+          & $nsis "/DPAYLOAD=$payload" "/DOUTPUT=$output" port/packaging/windows.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash $output -Algorithm SHA256).Hash.ToLower()
+          "$hash  BackToNatureReborn-windows-x64-setup.exe" | Out-File -Encoding ascii build/artifacts/SHA256SUMS-windows.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BackToNatureReborn-windows-x64
+          path: |
+            build/artifacts/*setup.exe
+            build/artifacts/SHA256SUMS-windows.txt
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BackToNatureReborn-windows-x64
+          path: release-files
+      - name: Replace the rolling "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_COMMIT: ${{ github.sha }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest release-files/* --target "$TARGET_COMMIT" \
+            --title "Back To Nature Reborn (latest build)" \
+            --notes "Automatic build of commit $TARGET_COMMIT. Requires your own original game disc; no game data is included." \
+            --prerelease

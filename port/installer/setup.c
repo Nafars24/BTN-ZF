@@ -24,7 +24,7 @@ int hmbtn_setup_run(SDL_Window *window,SDL_Renderer *renderer,const char *destin
 {
     Setup s={.destination=destination};SDL_Thread *worker=NULL;
     bool picker=false,open=true,choose=true;int result=0;
-    SDL_SetWindowTitle(window,"Harvest Moon BTN - Preparar dados do jogo");
+    SDL_SetWindowTitle(window,"Back To Nature Reborn - Preparar dados do jogo");
     while(open || picker || worker) {
         SDL_Event event;
         while(SDL_PollEvent(&event)) {
@@ -59,7 +59,7 @@ int hmbtn_setup_run(SDL_Window *window,SDL_Renderer *renderer,const char *destin
         }
         SDL_SetRenderDrawColor(renderer,25,47,37,255);SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer,245,225,170,255);
-        SDL_RenderDebugText(renderer,12,24,"Harvest Moon: Back to Nature");
+        SDL_RenderDebugText(renderer,12,24,"Back To Nature Reborn");
         SDL_RenderDebugText(renderer,12,48,"Preparar recursos do porte para PC");
         SDL_RenderDebugText(renderer,12,80,"Escolha sua copia .bin SLUS_011.15.");
         SDL_RenderDebugText(renderer,12,96,"Disco americano ou traducao compativel.");
