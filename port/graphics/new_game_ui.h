@@ -14,6 +14,7 @@ bool hmbtn_new_game_ui_cue(const HmbtnNewGameUI *ui,struct HmbtnWorldSprite *spr
 HmbtnNewGameUI *hmbtn_new_game_ui_create(const char *root, char *error, size_t error_size);
 void hmbtn_new_game_ui_destroy(HmbtnNewGameUI *ui);
 /* Writes the 16x16 glyph table (code = row*16+column) as a PNG for reference. */
+bool hmbtn_ui_dump_faces(HmbtnNewGameUI *,const char *path,unsigned *count,char *error,size_t error_size);
 bool hmbtn_ui_dump_font(HmbtnNewGameUI *ui,const char *path,char *error,size_t error_size);
 bool hmbtn_ui_text(HmbtnNewGameUI *ui,uint8_t *rgba,const uint16_t *words,unsigned count,
     int x,int y,int spacing,unsigned palette,char *error,size_t error_size);

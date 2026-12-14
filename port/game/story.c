@@ -1,4 +1,5 @@
 #include "story.h"
+#include <stdio.h>
 #include <string.h>
 
 /* ---- text -> original glyph codes (see docs/STORY_TEXT.md) ---- */
@@ -17,13 +18,14 @@ static int glyph(unsigned char c)
     }
 }
 enum { LINE_CHARS = 30, PAGE_LINES = 4 };
-bool hmbtn_story_encode(const char *text, uint8_t record[HMBTN_STORY_TEXT_RECORD])
+bool hmbtn_story_encode(const char *text, int face_bank, uint8_t record[HMBTN_STORY_TEXT_RECORD])
 {
     if (!text || !record) return false;
     memset(record, 0, HMBTN_STORY_TEXT_RECORD);
     record[0] = record[1] = record[2] = record[3] = 0xFF; /* no face/art bank */
     uint16_t words[1024];
     unsigned n = 0, col = 0, lines = 1;
+    if (face_bank >= 0 && face_bank <= 0x1AF) { words[n++] = (uint16_t)(0xFEF - face_bank); words[n++] = 0xFF7; words[n++] = 0xFF4; }
     const unsigned limit = 1024 - 8;
     for (const char *p = text; *p;) {
         if (*p == '\n') { /* explicit break */
@@ -50,7 +52,7 @@ bool hmbtn_story_encode(const char *text, uint8_t record[HMBTN_STORY_TEXT_RECORD
 }
 
 /* ---- scene script ---- */
-typedef enum { OP_SAY, OP_WAIT, OP_PLACE, OP_FACE, OP_WALK, OP_HIDE, OP_FLAG, OP_END } Op;
+typedef enum { OP_SAY, OP_AUTOWALK, OP_WAIT, OP_PLACE, OP_FACE, OP_WALK, OP_HIDE, OP_FLAG, OP_END } Op;
 /* Coordinates are relative to the anchor (the player's place when the scene
  * starts): f = units ahead along the player's facing, s = units to the side. */
 typedef struct { Op op; unsigned actor; int a, b; const char *text; } Step;
@@ -58,28 +60,34 @@ enum { CLAIRE = 0, KAI = 1, DUKE = 2 };
 enum { SPEED = 24 };
 #define FLAG_CLAIRE_ARRIVED 1185u /* HMBTN_ORIGINAL_VILLAGE_FLAGS + 1: custom flag, saved with the village */
 
+/* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. Filled in once the
+ * bank sheet from --dump-sprites is read. */
+enum { NOFACE = -1, FACE_MC = NOFACE, FACE_KAI = NOFACE, FACE_DUKE = NOFACE };
 static const Step claire_arrival[] = {
-    { OP_PLACE, CLAIRE, 1100, 0, NULL },
+    { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
+    { OP_PLACE, CLAIRE, 500, 0, NULL },
     { OP_FACE, CLAIRE, -1, 0, NULL },
-    { OP_WAIT, 0, 45, 0, NULL },
-    { OP_SAY, 0, 0, 0, "Ombak pagi itu membawa sesuatu ke tepi pantai...\nSeorang gadis terbaring di atas pasir, basah dan tak bergerak." },
-    { OP_SAY, 0, 0, 0, "Hei... kau bisa dengar aku?\n(Gadis itu tidak menjawab. Napasnya lemah sekali.)" },
-    { OP_PLACE, KAI, 1100, 3400, NULL },
-    { OP_WALK, KAI, 1100, 700, NULL },
-    { OP_SAY, 0, 0, 0, "Kai: Hei, Kawan! Siapa itu? Dia... terdampar?!\nKai: Jangan disentuh dulu. Aku panggil Duke, tunggu di sini!" },
-    { OP_WALK, KAI, 1100, 3400, NULL },
+    { OP_WAIT, 0, 40, 0, NULL },
+    { OP_SAY, 0, FACE_MC, 0, "Ada seseorang... terbaring di atas pasir!" },
+    { OP_SAY, 0, FACE_MC, 0, "Hei... kau bisa dengar aku?\n...Dia tidak menjawab. Napasnya lemah sekali." },
+    { OP_PLACE, KAI, 500, 3400, NULL },
+    { OP_WALK, KAI, 500, 450, NULL },
+    { OP_SAY, KAI, FACE_KAI, 0, "Hei, Kawan! Kau juga lihat itu? Dia terdampar, ya?!" },
+    { OP_SAY, KAI, FACE_KAI, 0, "Jangan disentuh dulu! Aku panggil Duke. Tunggu di sini!" },
+    { OP_WALK, KAI, 500, 3400, NULL },
     { OP_HIDE, KAI, 0, 0, NULL },
     { OP_WAIT, 0, 90, 0, NULL },
-    { OP_SAY, 0, 0, 0, "Beberapa saat kemudian..." },
-    { OP_PLACE, DUKE, 1100, -3400, NULL },
-    { OP_WALK, DUKE, 1100, -700, NULL },
-    { OP_SAY, 0, 0, 0, "Duke: Astaga... dia masih bernapas.\nDuke: Tak ada tanda pengenal. Hanya liontin aneh di lehernya. Dari mana dia datang?" },
-    { OP_SAY, 0, 0, 0, "Duke: Sudahlah. Biar kubawa dia ke penginapan.\nDuke: Kau juga ikut, ya. Ada yang harus kita bicarakan." },
+    { OP_SAY, 0, NOFACE, 0, "Beberapa saat kemudian..." },
+    { OP_PLACE, DUKE, 500, -3400, NULL },
+    { OP_WALK, DUKE, 500, -450, NULL },
+    { OP_SAY, DUKE, FACE_DUKE, 0, "Astaga... dia masih bernapas." },
+    { OP_SAY, DUKE, FACE_DUKE, 0, "Tak ada tanda pengenal. Hanya liontin aneh di lehernya." },
+    { OP_SAY, DUKE, FACE_DUKE, 0, "Biar kubawa dia ke penginapan. Kau ikut, ya." },
     { OP_HIDE, CLAIRE, 0, 0, NULL },
-    { OP_WALK, DUKE, 1100, -3400, NULL },
+    { OP_WALK, DUKE, 500, -3400, NULL },
     { OP_HIDE, DUKE, 0, 0, NULL },
     { OP_WAIT, 0, 30, 0, NULL },
-    { OP_SAY, 0, 0, 0, "Gadis misterius itu kini beristirahat di penginapan.\nMungkin besok dia akan sadar..." },
+    { OP_SAY, 0, FACE_MC, 0, "Siapa gadis itu...? Dan dari mana dia datang?" },
     { OP_FLAG, 0, (int)FLAG_CLAIRE_ARRIVED, 0, NULL },
     { OP_END, 0, 0, 0, NULL },
 };
@@ -102,6 +110,7 @@ void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *pla
 static const Step *step(const HmbtnStory *s) { return &claire_arrival[s->pc]; }
 const char *hmbtn_story_pending_text(const HmbtnStory *s)
 { return s->active && s->say_pending && !s->say_open ? step(s)->text : NULL; }
+int hmbtn_story_pending_face(const HmbtnStory *s) { return step(s)->a; }
 void hmbtn_story_message_opened(HmbtnStory *s) { s->say_open = true; }
 void hmbtn_story_message_closed(HmbtnStory *s) { s->say_open = false; s->say_pending = false; ++s->pc; s->timer = 0; }
 
@@ -118,7 +127,7 @@ static unsigned face_toward(int dx, int dz)
     if ((dx < 0 ? -dx : dx) > (dz < 0 ? -dz : dz)) return dx < 0 ? 1u : 3u;
     return dz < 0 ? 0u : 2u;
 }
-bool hmbtn_story_tick(HmbtnStory *s, int *set_flag)
+bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_flag)
 {
     *set_flag = -1;
     if (!s->active) return false;
@@ -134,6 +143,19 @@ bool hmbtn_story_tick(HmbtnStory *s, int *set_flag)
     const Step *c = step(s);
     switch (c->op) {
     case OP_SAY: s->say_pending = true; break;
+    case OP_AUTOWALK: {
+        const int dx = player->position[0] - s->last[0], dz = player->position[2] - s->last[2];
+        s->walking = true;
+        if (s->timer > 1 && (dx < 0 ? -dx : dx) + (dz < 0 ? -dz : dz) < 2) ++s->still; else s->still = 0;
+        for (int i = 0; i < 3; ++i) s->last[i] = player->position[i];
+        if ((s->timer > 30 && s->still >= 10) || s->timer > 450) {
+            s->walking = false; s->look = 3;
+            for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
+            printf("Story: walk ended at x=%d y=%d z=%d after %u ticks\n", player->position[0], player->position[1], player->position[2], s->timer);
+            ++s->pc; s->timer = 0;
+        }
+        break;
+    }
     case OP_WAIT: if (s->timer >= (unsigned)c->a) { ++s->pc; s->timer = 0; } break;
     case OP_PLACE: {
         HmbtnIntroActor *a = &s->actor[c->actor];

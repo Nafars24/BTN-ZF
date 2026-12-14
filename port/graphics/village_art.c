@@ -6,7 +6,7 @@
 #include <string.h>
 void hmbtn_village_art_close(HmbtnVillageArt *a)
 {
-    for(unsigned i=0;i<2;++i) { free(a->blocks[i]);free(a->atlases[i]); }
+    for(unsigned i=0;i<5;++i) { free(a->blocks[i]);free(a->atlases[i]); }
     memset(a,0,sizeof(*a));
 }
 static bool load(HmbtnVillageArt *a,unsigned slot,const char *root,unsigned row,char *error,size_t size)
@@ -48,6 +48,26 @@ bool hmbtn_village_art_update(HmbtnVillageArt *a,const char *root,unsigned prima
 const HmbtnAnimation *hmbtn_village_art_actor(const HmbtnVillageArt *a,unsigned id,const HmbtnImageAtlas **atlas)
 {
     if(id>=37 || !atlas) return NULL;
-    for(unsigned i=0;i<2;++i) if(a->animations[i][id].data) { *atlas=a->atlases[i];return &a->animations[i][id]; }
+    for(unsigned i=0;i<5;++i) if(a->animations[i][id].data) { *atlas=a->atlases[i];return &a->animations[i][id]; }
     return NULL;
+}
+bool hmbtn_village_art_ensure(HmbtnVillageArt *a,const char *root,unsigned id,char *error,size_t size)
+{
+    const HmbtnImageAtlas *atlas;
+    if(id>=37) return false;
+    if(hmbtn_village_art_actor(a,id,&atlas)) return true;
+    for(unsigned row=0;row<35;++row) {
+        const HmbtnVillagePack *toc;uint32_t start;size_t bytes;
+        if(!hmbtn_village_pack(row,&start,&bytes,&toc)) continue;
+        bool has=false;
+        for(unsigned i=0;i<toc->count && !has;++i) {
+            uint8_t word[4];
+            if(!hmbtn_resource_read(root,"A_FILE/00_gf.bin",start+4+i*4,word,4,error,size)) return false;
+            has=hmbtn_read_le32(word)==id;
+        }
+        if(!has) continue;
+        const unsigned slot=2+(a->next_extra++%3);
+        return load(a,slot,root,row,error,size);
+    }
+    return false;
 }

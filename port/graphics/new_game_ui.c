@@ -179,6 +179,41 @@ bool hmbtn_ui_dump_font(HmbtnNewGameUI *u,const char *path,char *error,size_t er
     SDL_DestroySurface(surface);free(big);free(frame);
     return ok;
 }
+/* Contact sheet of every original face bank (A_FILE/01_face.bin) with its index, 12 per row. */
+static void label_digit(uint8_t *img,int sw,int x,int y,unsigned d)
+{
+    static const uint16_t f[10]={0x7B6F,0x2C97,0x73E7,0x73CF,0x5BC9,0x79CF,0x79EF,0x7249,0x7BEF,0x7BCF};
+    for(int r=0;r<5;++r) for(int c=0;c<3;++c) if(f[d]&(1u<<(14-(r*3+c))))
+        for(int k=0;k<4;++k) { uint8_t *q=img+(((size_t)(y+r*2+k/2))*sw+x+c*2+k%2)*4;q[0]=q[1]=q[2]=255;q[3]=255; }
+}
+bool hmbtn_ui_dump_faces(HmbtnNewGameUI *u,const char *path,unsigned *count,char *error,size_t error_size)
+{
+    enum { COLS=12,CELL=80,LABEL=14,MAXB=480 };
+    const int sw=COLS*CELL,sh=(MAXB/COLS)*(CELL+LABEL);
+    uint8_t *sheet=calloc((size_t)sw*sh,4),*frame=malloc((size_t)WIDTH*HEIGHT*4);
+    if(!sheet || !frame) { free(sheet);free(frame);snprintf(error,error_size,"Out of memory");return false; }
+    for(int i=0;i<sw*sh;++i) { sheet[i*4]=30;sheet[i*4+1]=30;sheet[i*4+2]=50;sheet[i*4+3]=255; }
+    unsigned n=0;
+    for(unsigned bank=0;bank<MAXB;++bank) {
+        uint8_t data[HMBTN_PORTRAIT_BANK_BYTES];char detail[160]={0};
+        const HmbtnTextResourceId id={HMBTN_TEXT_PORTRAIT,bank,0};
+        if(!hmbtn_text_resource_read(u->root,id,data,sizeof(data),detail,sizeof(detail))) break;
+        if(!hmbtn_bank_apply(data,sizeof(data),u->atlas,detail,sizeof(detail))) continue;
+        for(unsigned i=0;i<WIDTH*HEIGHT;++i) { frame[i*4]=90;frame[i*4+1]=0;frame[i*4+2]=90;frame[i*4+3]=255; }
+        if(!hmbtn_texture_draw(u->atlas,960,175,80,80,8,0,490,26,84,frame,WIDTH,HEIGHT,detail,sizeof(detail))) continue;
+        const int cx=(int)(bank%COLS)*CELL,cy=(int)(bank/COLS)*(CELL+LABEL);
+        for(int y=0;y<CELL;++y) memcpy(sheet+((size_t)(cy+LABEL+y)*sw+cx)*4,frame+((size_t)(84+y)*WIDTH+26)*4,CELL*4);
+        char num[8];const int len=snprintf(num,sizeof(num),"%u",bank);
+        for(int k=0;k<len;++k) label_digit(sheet,sw,cx+3+k*8,cy+2,(unsigned)(num[k]-'0'));
+        ++n;
+    }
+    SDL_Surface *surface=SDL_CreateSurfaceFrom(sw,sh,SDL_PIXELFORMAT_RGBA32,sheet,sw*4);
+    const bool ok=n && surface && SDL_SavePNG(surface,path);
+    if(!ok) snprintf(error,error_size,"No face banks written (%s)",path);
+    if(count) *count=n;
+    SDL_DestroySurface(surface);free(sheet);free(frame);
+    return ok;
+}
 bool hmbtn_ui_text(HmbtnNewGameUI *u,uint8_t *p,const uint16_t *words,unsigned count,
     int x,int y,int spacing,unsigned palette,char *error,size_t error_size)
 {

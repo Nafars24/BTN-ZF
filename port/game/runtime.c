@@ -774,28 +774,37 @@ static bool opening_tick(HmbtnSessionFrame *s, uint32_t held, char *error, size_
     if(s->session->story.active) {
         HmbtnStory *st=&s->session->story;
         HmbtnMessage *m=&s->session->dialogue.message;
-        s->session->control.enabled=false;
-        s->session->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->session->intro.player.facing,0};
         if(st->say_open) {
+            s->session->control.enabled=false;
+            s->session->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->session->intro.player.facing,0};
             const int sound=hmbtn_message_tick(m,s->input.pressed,held);
             if(sound>=0) ui_sound(s,(unsigned)sound);
             if(m->phase==HMBTN_MESSAGE_CLOSED) hmbtn_story_message_closed(st);
-        } else {
-            int flag=-1;
-            const bool done=hmbtn_story_tick(st,&flag);
-            if(flag>=0 && flag<(int)HMBTN_VILLAGE_FLAGS) s->session->village.flags[flag]=true;
-            const char *text=hmbtn_story_pending_text(st);
-            if(text) {
-                uint8_t record[HMBTN_STORY_TEXT_RECORD];
-                if(!hmbtn_story_encode(text,record) || !message_record(s,record,sizeof(record),m,error,error_size)) {
-                    if(!error[0]) snprintf(error,error_size,"Story text could not be encoded");
-                    return false;
-                }
-                hmbtn_story_message_opened(st);
-            }
-            if(done) { s->session->control.enabled=true;s->session->control.mode=0; }
+            goto opening_done;
         }
-        goto opening_done;
+        int flag=-1;
+        const bool done=hmbtn_story_tick(st,&s->session->intro.player,&flag);
+        if(flag>=0 && flag<(int)HMBTN_VILLAGE_FLAGS) s->session->village.flags[flag]=true;
+        const char *text=hmbtn_story_pending_text(st);
+        if(text) {
+            uint8_t record[HMBTN_STORY_TEXT_RECORD];
+            if(!hmbtn_story_encode(text,hmbtn_story_pending_face(st),record) || !message_record(s,record,sizeof(record),m,error,error_size)) {
+                if(!error[0]) snprintf(error,error_size,"Story text could not be encoded");
+                return false;
+            }
+            hmbtn_story_message_opened(st);
+        }
+        if(done) { s->session->control.enabled=true;s->session->control.mode=0; }
+        else if(st->walking) {
+            /* The real exploration code walks the player (terrain, stairs, camera, animation);
+             * only the direction pad is synthetic and every other button is ignored. */
+            s->session->control.enabled=true;s->input.pressed=0;held=HMBTN_PAD_RIGHT;
+        } else {
+            s->session->control.enabled=false;
+            s->session->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->session->intro.player.facing,0};
+            goto opening_done;
+        }
+        if(done) goto opening_done;
     }
     if(s->session->completion_reported && s->session->control.enabled && s->session->area==80 && !s->session->animal_event && !s->session->visit.active
             && !s->session->intro.fade_level
@@ -811,7 +820,7 @@ static bool opening_tick(HmbtnSessionFrame *s, uint32_t held, char *error, size_
     if(s->session->completion_reported && s->session->control.enabled && s->session->first_visit_started
             && !s->session->visit.active && !s->session->animal_event && !s->session->intro.message && !s->session->intro.fade_level
             && !s->session->travel_tick && !s->session->door_tick && !s->session->sleep.active && !s->session->control.exit_pending
-            && s->session->house.mode==HMBTN_HOUSE_FREE && s->session->menu.mode==HMBTN_MENU_NONE
+            && !s->session->story.active && s->session->house.mode==HMBTN_HOUSE_FREE && s->session->menu.mode==HMBTN_MENU_NONE
             && !s->session->hot_spring.phase && !s->session->carry.phase && !s->session->feed.phase && !s->session->poultry.carry_phase
             && !s->session->dog.carry_phase && !s->session->dog.whistling && !s->session->horse.whistling && !s->session->quick_ticks
             && !s->session->talk.active && s->session->feed_shop.phase==HMBTN_SHOP_OFF

@@ -15,6 +15,9 @@ typedef struct HmbtnStory {
     unsigned scene, pc, timer;
     bool say_pending;          /* A message record is wanted for the current step. */
     bool say_open;             /* The message is on screen. */
+    bool walking;              /* The player is being walked by synthetic input (real exploration). */
+    int32_t last[3];
+    unsigned still;
     int32_t anchor[3];
     unsigned look;             /* Player facing when the scene began (0..3). */
     unsigned actor_id[HMBTN_STORY_ACTORS];
@@ -25,8 +28,9 @@ typedef struct HmbtnStory {
 enum { HMBTN_STORY_NONE = 0, HMBTN_STORY_CLAIRE_ARRIVAL = 1 };
 
 /* Encode ASCII text (\n = new line, wrapped to the message box) as a 8192-byte
- * message record using the original font glyph codes. No face art. */
-bool hmbtn_story_encode(const char *text, uint8_t record[HMBTN_STORY_TEXT_RECORD]);
+ * message record using the original font glyph codes. face_bank < 0: no portrait,
+ * otherwise the original face bank (A_FILE/01_face.bin index) shown above the box. */
+bool hmbtn_story_encode(const char *text, int face_bank, uint8_t record[HMBTN_STORY_TEXT_RECORD]);
 
 /* Debug (--story-test): Claire's arrival starts on any day, every time the beach is entered. */
 extern bool hmbtn_story_debug_always;
@@ -35,10 +39,11 @@ bool hmbtn_story_claire_due(const bool *village_flags, unsigned area, unsigned s
 void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *player);
 /* Text for the pending message, or NULL. */
 const char *hmbtn_story_pending_text(const HmbtnStory *s);
+int hmbtn_story_pending_face(const HmbtnStory *s);
 /* Mark the pending message as shown / finished. */
 void hmbtn_story_message_opened(HmbtnStory *s);
 void hmbtn_story_message_closed(HmbtnStory *s);
 /* Advance the script by one tick (not while a message is open). Returns true
  * when the scene just finished; *set_flag receives a village flag to raise (or -1). */
-bool hmbtn_story_tick(HmbtnStory *s, int *set_flag);
+bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_flag);
 #endif

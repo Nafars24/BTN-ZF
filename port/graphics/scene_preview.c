@@ -693,8 +693,14 @@ bool hmbtn_scene_dump_sprites(HmbtnScenePreview *s,const char *dir,char *error,s
       if(!s->ui) snprintf(font_status,sizeof(font_status),"font table: no UI resources");
       else if(hmbtn_ui_dump_font(s->ui,font,detail,sizeof(detail))) { ++written;snprintf(font_status,sizeof(font_status),"font table: written"); }
       else snprintf(font_status,sizeof(font_status),"font table failed: %s",detail); }
+    char face_status[300]="face sheet: not attempted";
+    { char sheet[1200];snprintf(sheet,sizeof(sheet),"%s/face_banks.png",dir);
+      char detail[200]={0};unsigned faces=0;
+      if(!s->ui) snprintf(face_status,sizeof(face_status),"face sheet: no UI resources");
+      else if(hmbtn_ui_dump_faces(s->ui,sheet,&faces,detail,sizeof(detail))) { ++written;snprintf(face_status,sizeof(face_status),"face sheet: %u banks written",faces); }
+      else snprintf(face_status,sizeof(face_status),"face sheet failed: %s",detail); }
     { char info[1200];snprintf(info,sizeof(info),"%s/export_info.txt",dir);
-      FILE *f=fopen(info,"w");if(f) { fprintf(f,"strips written: %u\n%s\n",written,font_status);fclose(f); } }
+      FILE *f=fopen(info,"w");if(f) { fprintf(f,"strips written: %u\n%s\n%s\n",written,font_status,face_status);fclose(f); } }
     printf("Sprite export: %u animation strips written to %s\n",written,dir);
     error[0]=0;
     if(!written) { snprintf(error,error_size,"No animation could be exported");return false; }
@@ -1214,7 +1220,10 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             const unsigned id=s->session->story.actor_id[i];
             const HmbtnImageAtlas *atlas;
             /* Claire has no original art: Mary's stands in until her own sprite is installed. */
-            const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,id<37 ? id : 14,&atlas);
+            const unsigned art_id=id<37 ? id : 14;
+            char detail[256]={0};
+            if(a->visible) (void)hmbtn_village_art_ensure(&s->village_art,s->data_root,art_id,detail,sizeof(detail));
+            const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,art_id,&atlas);
             if(!a->visible || !ani || count>=510) continue;
             actors[count]=(HmbtnWorldSprite){ani,atlas,a->sprite,{0},0,0,
                 hmbtn_custom_sprite(id,a->facing,a->sprite.animation,a->sprite.frame)};
