@@ -62,7 +62,9 @@ enum { SPEED = 24 };
 
 /* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. Filled in once the
  * bank sheet from --dump-sprites is read. */
-enum { NOFACE = -1, FACE_MC = NOFACE, FACE_KAI = NOFACE, FACE_DUKE = NOFACE };
+enum { NOFACE = -1, FACE_MC = NOFACE,
+    FACE_KAI_SURPRISED = 166, FACE_KAI_WORRIED = 169,   /* Kai: banks 164..170 */
+    FACE_DUKE_ALARMED = 134, FACE_DUKE_CALM = 133 };    /* Duke: banks 132..135 */
 static const Step claire_arrival[] = {
     { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
     { OP_PLACE, CLAIRE, 500, 0, NULL },
@@ -72,17 +74,17 @@ static const Step claire_arrival[] = {
     { OP_SAY, 0, FACE_MC, 0, "Hei... kau bisa dengar aku?\n...Dia tidak menjawab. Napasnya lemah sekali." },
     { OP_PLACE, KAI, 500, 3400, NULL },
     { OP_WALK, KAI, 500, 450, NULL },
-    { OP_SAY, KAI, FACE_KAI, 0, "Hei, Kawan! Kau juga lihat itu? Dia terdampar, ya?!" },
-    { OP_SAY, KAI, FACE_KAI, 0, "Jangan disentuh dulu! Aku panggil Duke. Tunggu di sini!" },
+    { OP_SAY, KAI, FACE_KAI_SURPRISED, 0, "Hei, Kawan! Kau juga lihat itu? Dia terdampar, ya?!" },
+    { OP_SAY, KAI, FACE_KAI_WORRIED, 0, "Jangan disentuh dulu! Aku panggil Duke. Tunggu di sini!" },
     { OP_WALK, KAI, 500, 3400, NULL },
     { OP_HIDE, KAI, 0, 0, NULL },
     { OP_WAIT, 0, 90, 0, NULL },
     { OP_SAY, 0, NOFACE, 0, "Beberapa saat kemudian..." },
     { OP_PLACE, DUKE, 500, -3400, NULL },
     { OP_WALK, DUKE, 500, -450, NULL },
-    { OP_SAY, DUKE, FACE_DUKE, 0, "Astaga... dia masih bernapas." },
-    { OP_SAY, DUKE, FACE_DUKE, 0, "Tak ada tanda pengenal. Hanya liontin aneh di lehernya." },
-    { OP_SAY, DUKE, FACE_DUKE, 0, "Biar kubawa dia ke penginapan. Kau ikut, ya." },
+    { OP_SAY, DUKE, FACE_DUKE_ALARMED, 0, "Astaga... dia masih bernapas." },
+    { OP_SAY, DUKE, FACE_DUKE_CALM, 0, "Tak ada tanda pengenal. Hanya liontin aneh di lehernya." },
+    { OP_SAY, DUKE, FACE_DUKE_CALM, 0, "Biar kubawa dia ke penginapan. Kau ikut, ya." },
     { OP_HIDE, CLAIRE, 0, 0, NULL },
     { OP_WALK, DUKE, 500, -3400, NULL },
     { OP_HIDE, DUKE, 0, 0, NULL },
