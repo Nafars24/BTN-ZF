@@ -37,8 +37,7 @@ jobs:
         run: |
           cmake --build build/native-package --config Release --parallel 2
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # exploration, farm_field and house_control also fail on the upstream project in MSVC Release (pre-existing); the Linux suite still runs them.
-          ctest --test-dir build/native-package -C Release --output-on-failure -E "^native_(exploration|farm_field|house_control)$"
+          ctest --test-dir build/native-package -C Release --output-on-failure
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Stage runtime (no repository or disc files)
         run: |
