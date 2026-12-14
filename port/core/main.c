@@ -190,3 +190,4 @@ int main(int argc, char **argv)
     puts("Partial native port: title, opening, farm/village interiors, outdoor regions, clock, tools, inventory, forage and adult chickens. Native saves support stable gameplay checkpoints; remaining world systems are pending.");
     return diagnostics ? 0 : hmbtn_app_run(&options);
 }
+
