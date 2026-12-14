@@ -168,7 +168,7 @@ bool hmbtn_ui_dump_font(HmbtnNewGameUI *u,const char *path,char *error,size_t er
     if(!frame) { snprintf(error,error_size,"Out of memory");return false; }
     for(unsigned i=0;i<WIDTH*HEIGHT;++i) { frame[i*4]=40;frame[i*4+1]=60;frame[i*4+2]=90;frame[i*4+3]=255; }
     for(unsigned code=0;code<256;++code)
-        if(!glyph(u,frame,(uint16_t)code,(int)(code&15)*8,(int)(code>>4)*12,3,error,error_size)) { free(frame);return false; }
+        (void)glyph(u,frame,(uint16_t)code,(int)(code&15)*8,(int)(code>>4)*12,3,error,error_size); /* Missing cells stay blank. */
     const int sw=16*8*4,sh=16*12*4;
     uint8_t *big=malloc((size_t)sw*sh*4);
     if(!big) { free(frame);snprintf(error,error_size,"Out of memory");return false; }

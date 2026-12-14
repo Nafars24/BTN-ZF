@@ -1,4 +1,9 @@
 #include "../graphics/custom_sprites.h"
+#ifndef HMBTN_BUILD_ID
+#define HMBTN_BUILD_ID "dev"
+#endif
+#define HMBTN_BUILD_SHORT_N(x) #x
+
 #include "app.h"
 #include "diagnostic_screen.h"
 #include "sdl_host.h"

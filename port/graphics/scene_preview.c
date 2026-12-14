@@ -687,8 +687,14 @@ bool hmbtn_scene_dump_sprites(HmbtnScenePreview *s,const char *dir,char *error,s
         for(unsigned i=0;i<10;++i) if(cow.animation[i].data) { char n[32];snprintf(n,sizeof(n),"livestock%u",i);dump_animation(sub,n,&cow.animation[i],cow.atlas,&written,error,error_size); }
     }
     hmbtn_livestock_art_close(&cow);
+    char font_status[300]="font table: not attempted";
     { char font[1200];snprintf(font,sizeof(font),"%s/font_table.png",dir);
-      if(s->ui && hmbtn_ui_dump_font(s->ui,font,error,error_size)) ++written; }
+      char detail[200]={0};
+      if(!s->ui) snprintf(font_status,sizeof(font_status),"font table: no UI resources");
+      else if(hmbtn_ui_dump_font(s->ui,font,detail,sizeof(detail))) { ++written;snprintf(font_status,sizeof(font_status),"font table: written"); }
+      else snprintf(font_status,sizeof(font_status),"font table failed: %s",detail); }
+    { char info[1200];snprintf(info,sizeof(info),"%s/export_info.txt",dir);
+      FILE *f=fopen(info,"w");if(f) { fprintf(f,"strips written: %u\n%s\n",written,font_status);fclose(f); } }
     printf("Sprite export: %u animation strips written to %s\n",written,dir);
     error[0]=0;
     if(!written) { snprintf(error,error_size,"No animation could be exported");return false; }
