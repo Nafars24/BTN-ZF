@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <SDL3/SDL.h>
 static char log_path[1024];
@@ -43,7 +44,10 @@ void hmbtn_crash_log_install(void)
     /* Everything the game prints (including the error that closes it) goes to last-run.log. */
     char run_path[1024];
     snprintf(run_path,sizeof(run_path),"%slast-run.log",pref);
-    run_log=fopen(run_path,"w");
+    /* Only when launched without a console (Start Menu/Desktop shortcut); tests and terminals keep their own output. */
+    const HANDLE out_handle=GetStdHandle(STD_OUTPUT_HANDLE);
+    const bool no_console=!out_handle || out_handle==INVALID_HANDLE_VALUE;
+    run_log=no_console ? fopen(run_path,"w") : NULL;
     if(run_log) {
         setvbuf(run_log,NULL,_IONBF,0);
         SDL_SetLogOutputFunction(log_to_file,NULL);
