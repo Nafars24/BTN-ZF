@@ -91,7 +91,9 @@ int main(void)
     CHECK(p.position[2]==-218 && p.sprite.animation==0 && p.sprite.frame==2);
     hmbtn_house_control_tick(&control,&p,&model,HMBTN_PAD_CIRCLE|HMBTN_PAD_RIGHT);
     CHECK(p.position[0]==0 && p.sprite.animation==9);
+    printf("pre: mode=%u pos=%d,%d,%d facing=%u\n",control.mode,p.position[0],p.position[1],p.position[2],p.facing);
     hmbtn_house_control_tick(&control,&p,&model,HMBTN_PAD_CIRCLE); /* Run forward without arrows. */
+    printf("post: mode=%u blocked=%u pos=%d,%d,%d facing=%u\n",control.mode,control.blocked_frames,p.position[0],p.position[1],p.position[2],p.facing);
     CHECK(p.position[0]==73 && p.facing==3);
     p.position[0]=0; p.position[2]=-50; control.mode=2;
     for(unsigned i=0;i<60;++i) hmbtn_house_control_tick(&control,&p,&model,HMBTN_PAD_UP);
