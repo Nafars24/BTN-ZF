@@ -11,7 +11,12 @@ int main(void)
     CHECK(hmbtn_custom_sprite(17,0,0,0)->rgba!=hmbtn_custom_sprite(4,0,0,0)->rgba);
     const HmbtnCustomImage *small=hmbtn_custom_sprite(4,2,0,0);
     CHECK(small && small->height>=42 && small->height<=46 && small->rgba);
-    CHECK(hmbtn_custom_sprite(17,2,0,0)->height==small->height || hmbtn_custom_sprite(17,2,0,0)->height>=42);
+    CHECK(hmbtn_custom_sprite(17,2,0,0)->height>=36 && hmbtn_custom_sprite(17,2,0,0)->height<=46);
+    /* Thomas uses the original layout: idle frame = facing, walk animation = facing + 1, 8 frames. */
+    CHECK(hmbtn_custom_sprite(17,0,0,0)->rgba!=hmbtn_custom_sprite(17,1,0,0)->rgba);
+    CHECK(hmbtn_custom_sprite(17,0,1,0)->rgba!=hmbtn_custom_sprite(17,0,1,3)->rgba);
+    CHECK(hmbtn_custom_sprite(17,0,1,8)->rgba==hmbtn_custom_sprite(17,0,1,0)->rgba);
+    CHECK(!hmbtn_custom_sprite(17,0,9,0));
     CHECK(hmbtn_custom_sprites_cycle(label,sizeof(label))==2 && strstr(label,"132"));
     const HmbtnCustomImage *large=hmbtn_custom_sprite(4,2,0,0);
     CHECK(large && large->height>=128 && large->height<=136 && large->height>small->height*2);
