@@ -30,7 +30,7 @@ bool hmbtn_message_open(HmbtnMessage *m, const uint8_t *record, size_t size,
         if (c == 0xfffe) {
             /* WAIT_PAGE consumes the first line break after FFB. It is a
              * separator before the new page, not an extra displayed line. */
-            if (!page_leading && ++lines >= 4 && !m->scroll_hold) FAIL("Scrolling text beyond four lines is not ported in this slice");
+            if (!page_leading && ++lines >= 4) m->scroll_hold=true; /* Long page: use the scrolling box instead of refusing the event. */
             page_leading = false;
         }
         if (c < 256 || c == 0xffd) page_leading = false;
