@@ -85,8 +85,10 @@ static const Step claire_arrival[] = {
 };
 static const int heading[4][2] = {{0,-1},{-1,0},{0,1},{1,0}};
 
+bool hmbtn_story_debug_always=false;
 bool hmbtn_story_claire_due(const bool *flags, unsigned area, unsigned season, unsigned day)
 {
+    if (hmbtn_story_debug_always) return flags && area == 56;
     return flags && !flags[FLAG_CLAIRE_ARRIVED] && area == 56 && season == 1 && day == 12; /* day is 0-based */
 }
 void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *player)

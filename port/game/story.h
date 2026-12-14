@@ -28,6 +28,8 @@ enum { HMBTN_STORY_NONE = 0, HMBTN_STORY_CLAIRE_ARRIVAL = 1 };
  * message record using the original font glyph codes. No face art. */
 bool hmbtn_story_encode(const char *text, uint8_t record[HMBTN_STORY_TEXT_RECORD]);
 
+/* Debug (--story-test): Claire's arrival starts on any day, every time the beach is entered. */
+extern bool hmbtn_story_debug_always;
 /* True when the Claire arrival should start now (beach, summer 13, once). */
 bool hmbtn_story_claire_due(const bool *village_flags, unsigned area, unsigned season, unsigned day);
 void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *player);

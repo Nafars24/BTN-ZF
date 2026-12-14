@@ -5,6 +5,7 @@
 #include <string.h>
 #include <SDL3/SDL_main.h>
 #include "app.h"
+#include "story.h"
 #include "crash_log.h"
 #include "updater.h"
 #include "psx_data.h"
@@ -26,6 +27,7 @@ static void usage(const char *program)
     puts("--childhood-preview: development entry at the childhood meeting and song.");
     puts("--house-preview: house/farm; arrows walk, X runs, Z interacts, C uses tools, Enter opens farm status, V opens rucksack, E cycles tools, 2 cycles items. Native gameplay remains partial.");
     puts("--dump-sprites DIR: export the original player and Thomas animations from your disc data as PNG strips, then exit.");
+    puts("--story-test: play Claire's beach arrival whenever the beach is entered (any date).");
     puts("--skip-intro: after registration, skip the opening cutscenes and start at the farm. F6 cycles custom character sprites.");
     puts("--farm-preview: start outside the house, skipping Thomas's visit.");
     puts("--area-preview ID: start in region 0, 24..76 or 128..212 (steps of 4), 92, 96 or 112; fresh test session.");
@@ -69,6 +71,8 @@ int main(int argc, char **argv)
             options.scene_preview = true;
         } else if (strcmp(argv[i], "--dump-sprites") == 0 && i+1 < argc) {
             options.dump_sprites = argv[++i];
+        } else if (strcmp(argv[i], "--story-test") == 0) {
+            hmbtn_story_debug_always = true;
         } else if (strcmp(argv[i], "--skip-intro") == 0) {
             options.skip_intro = true;
         } else if (strcmp(argv[i], "--intro-preview") == 0) {
