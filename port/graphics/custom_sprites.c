@@ -1,3 +1,4 @@
+#define _CRT_SECURE_NO_WARNINGS 1 /* MSVC: the manifest parser uses standard sscanf/strtok. */
 #include "custom_sprites.h"
 #include <SDL3/SDL.h>
 #include <stdbool.h>
