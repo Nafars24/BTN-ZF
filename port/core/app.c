@@ -1,3 +1,4 @@
+#include "../graphics/custom_sprites.h"
 #include "app.h"
 #include "diagnostic_screen.h"
 #include "sdl_host.h"
@@ -107,6 +108,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                 SDL_free(data_root);hmbtn_host_close(&host);return prepared<0 ? 1 : 0;
             }
         }
+        hmbtn_custom_sprites_load(data_root);
         save_path=options->save_path ? SDL_strdup(options->save_path) : hmbtn_save_default_path();
         if(!save_path) { SDL_free(data_root);hmbtn_host_close(&host);return 1; }
         if (data_root) {
@@ -217,6 +219,10 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                         puts("Save history: selected farm snapshot loaded.");
                     }
                 }
+            } else if(action==HMBTN_WINDOW_CYCLE_SPRITES) {
+                char label[48];
+                hmbtn_custom_sprites_cycle(label,sizeof(label));
+                SDL_Log("Custom sprites: %s",label);
             } else if(action==HMBTN_WINDOW_TOGGLE_FULLSCREEN) {
                 preferences.fullscreen=!preferences.fullscreen;
                 if(!hmbtn_preferences_apply(&preferences,host.window,host.renderer,error,sizeof(error))) {
@@ -292,7 +298,10 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             char *root = hmbtn_data_directory(options->data_root);
             /* Release title atlases and audio before allocating the farm resources. */
             hmbtn_title_preview_destroy(preview); preview = NULL;
-            if (root) scene = hmbtn_scene_intro_create(host.renderer,root,error,sizeof(error));
+            if (root && options->skip_intro) {
+                scene = hmbtn_scene_area_create_at(host.renderer,root,0,NULL,error,sizeof(error));
+                puts("Opening cutscenes skipped (--skip-intro).");
+            } else if (root) scene = hmbtn_scene_intro_create(host.renderer,root,error,sizeof(error));
             else snprintf(error,sizeof(error),"Cannot allocate opening data path");
             SDL_free(root);
             if (!scene) drawn = false;

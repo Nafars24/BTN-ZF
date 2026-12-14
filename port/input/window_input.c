@@ -15,6 +15,9 @@ HmbtnWindowAction hmbtn_window_action(const SDL_Event *event, SDL_WindowID windo
         if (event->key.key == SDLK_F11) {
             return HMBTN_WINDOW_TOGGLE_FULLSCREEN;
         }
+        if (event->key.key == SDLK_F6) {
+            return HMBTN_WINDOW_CYCLE_SPRITES;
+        }
     }
     return HMBTN_WINDOW_NONE;
 }

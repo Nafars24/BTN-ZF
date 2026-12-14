@@ -1,6 +1,7 @@
 #ifndef HMBTN_MODEL_RENDER_H
 #define HMBTN_MODEL_RENDER_H
 
+#include "custom_sprites.h"
 #include "asset_decode.h"
 #include "model_decode.h"
 
@@ -24,6 +25,7 @@ typedef struct HmbtnWorldSprite {
     int32_t position[3]; /* Actor origin; +150,-100,-150 follows player_draw(). */
     int screen_y; /* field_cell_look's lift, in logical pixels. */
     unsigned scale; /* Zero/default or 4096 = original size; young cow uses 0xCC8. */
+    const HmbtnCustomImage *custom; /* Optional PNG art drawn instead of the animation. */
 } HmbtnWorldSprite;
 
 /* Draw immediately after its owner, sharing exactly the owner's world depth.

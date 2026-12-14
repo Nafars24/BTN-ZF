@@ -1,6 +1,11 @@
 /* Farm scenery, arrival and the first childhood events. Geometry-only mode
  * keeps its diagnostic camera; New Game follows the original scripts.
  * Source: farm_load.c/farm_section_table.h, scene_view.c and event_script.c. */
+#if defined(__GNUC__) || defined(__clang__)
+/* HmbtnWorldSprite's optional trailing custom-art pointer is zero for original art. */
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#endif
+#include "custom_sprites.h"
 #include "economy.h"
 #include "scene_preview.h"
 #include "save_file.h"
@@ -1066,7 +1071,8 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             const HmbtnImageAtlas *atlas;
             const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,id,&atlas);
             if(!a->visible || !ani) continue;
-            actors[count]=(HmbtnWorldSprite){ani,atlas,a->sprite,{0},0,0};
+            actors[count]=(HmbtnWorldSprite){ani,atlas,a->sprite,{0},0,0,
+                hmbtn_custom_sprite(id,a->facing,a->sprite.animation,a->sprite.frame)};
             memcpy(actors[count++].position,a->position,sizeof(a->position));
         }
         unsigned player_sprite=0;bool player_drawn=false;
@@ -1084,7 +1090,8 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             const HmbtnAnimation *animation=s->actor_animation[id].data ? &s->actor_animation[id]
                 : s->session->visit.active && (s->session->visit.event==130 || s->session->visit.event==289 || s->session->visit.event==140) ? hmbtn_village_art_actor(&s->village_art,id,&atlas) : NULL;
             if (!actor || !actor->visible || !animation) continue;
-            actors[count] = (HmbtnWorldSprite){animation,atlas,actor->sprite,{0},0,0};
+            actors[count] = (HmbtnWorldSprite){animation,atlas,actor->sprite,{0},0,0,
+                hmbtn_custom_sprite(id,actor->facing,actor->sprite.animation,actor->sprite.frame)};
             memcpy(actors[count++].position,actor->position,sizeof(actors[0].position));
             if (actor->marker != 1) hmbtn_new_game_ui_cursor(s->ui,&actors[count++],actor->position,actor->marker == 2);
         }

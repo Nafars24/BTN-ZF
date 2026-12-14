@@ -16,6 +16,7 @@ typedef struct HmbtnAppOptions {
     bool setup;
     bool window_test; /* M1 diagnostic; does not require game data. */
     bool scene_preview; /* Development view of farm geometry; no gameplay. */
+    bool skip_intro; /* After registration, start at the farm without the opening cutscenes. */
     bool intro_preview; /* Original opening, including the childhood sequence. */
     bool childhood_preview; /* Development entry at the childhood meeting. */
     bool house_preview; /* Initial house, with the implemented walking subset. */

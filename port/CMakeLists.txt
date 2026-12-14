@@ -66,7 +66,7 @@ foreach(label money_title gold_unit units fodder chicken_feed fish_food buy_chic
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/feed_shop_labels.inc" "${shop_labels}")
 add_library(hmbtn_port_core STATIC game/horse.c game/dog.c game/kappa.c game/goddess.c game/hot_spring.c game/apiary.c game/pond.c game/basket.c game/tv_shopping.c game/tool_upgrade.c game/makers.c game/mine.c game/livestock.c game/game_state.c game/cooking.c game/construction.c game/weather.c game/weather_effects.c game/save.c game/update_clock.c game/runtime.c game/inventory.c game/economy.c game/services.c game/session.c game/daily.c game/exploration.c core/psx_data.c core/psx_random.c graphics/asset_decode.c graphics/scene_slots.c graphics/window_frame.c
-    graphics/model_decode.c graphics/model_render.c graphics/scene_decode.c game/title_flow.c game/new_game.c
+    graphics/model_decode.c graphics/model_render.c graphics/custom_draw.c graphics/scene_decode.c game/title_flow.c game/new_game.c
     game/event_script.c game/event_variables.c game/event_item.c game/farm_visit.c game/fishing.c game/item_reaction.c game/farm_intro.c game/ground.c game/house_control.c game/house_interaction.c
     game/house_sleep.c game/house_lumber.c game/farm_field.c game/farm_action.c game/field_effects.c game/farm_menu.c game/farm_carry.c game/farm_feed.c game/farm_gather.c game/poultry.c game/poultry_carry.c game/feed_shop.c game/event_days.c game/farm_clock.c game/farm_shipping.c game/world_map.c game/area_doors.c game/village.c game/village_talk.c audio/psx_audio.c audio/xa_decode.c)
 target_include_directories(hmbtn_port_core PUBLIC core graphics game input audio)
@@ -131,7 +131,7 @@ add_library(hmbtn_host STATIC core/app.c platform/sdl_host.c platform/app_icon.c
     installer/disc_import.c installer/sha256.c installer/setup.c
     graphics/diagnostic_screen.c graphics/title_preview.c input/window_input.c
     input/game_input.c filesystem/resource_file.c filesystem/service_resources.c filesystem/event_resources.c filesystem/action_resources.c filesystem/text_resources.c filesystem/data_directory.c filesystem/save_file.c audio/title_audio.c audio/service_audio.c audio/xa_stream.c
-    graphics/new_game_ui.c graphics/house_ui.c graphics/farm_menu_ui.c graphics/feed_shop_ui.c graphics/mine_ui.c graphics/village_art.c graphics/estate_art.c graphics/poultry_art.c graphics/horse_art.c graphics/dog_art.c graphics/livestock_art.c graphics/scene_preview.c)
+    graphics/new_game_ui.c graphics/house_ui.c graphics/farm_menu_ui.c graphics/feed_shop_ui.c graphics/mine_ui.c graphics/village_art.c graphics/custom_sprites.c graphics/estate_art.c graphics/poultry_art.c graphics/horse_art.c graphics/dog_art.c graphics/livestock_art.c graphics/scene_preview.c)
 target_include_directories(hmbtn_host PUBLIC core platform graphics input filesystem game installer)
 target_include_directories(hmbtn_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(hmbtn_host PUBLIC hmbtn_port_core SDL3::SDL3)
@@ -571,6 +571,10 @@ if(BUILD_TESTING)
     add_executable(hmbtn_village_affinity_test tests/village_affinity_test.c)
     target_link_libraries(hmbtn_village_affinity_test PRIVATE hmbtn_port_core)
     add_test(NAME native_village_affinity COMMAND hmbtn_village_affinity_test)
+    add_executable(hmbtn_custom_sprites_test tests/custom_sprites_test.c)
+    target_link_libraries(hmbtn_custom_sprites_test PRIVATE hmbtn_host hmbtn_port_core)
+    target_compile_definitions(hmbtn_custom_sprites_test PRIVATE HMBTN_CUSTOM_ASSETS="${CMAKE_SOURCE_DIR}/assets/custom")
+    add_test(NAME native_custom_sprites COMMAND hmbtn_custom_sprites_test)
     add_executable(hmbtn_village_custom_test tests/village_custom_test.c)
     target_link_libraries(hmbtn_village_custom_test PRIVATE hmbtn_port_core)
     add_test(NAME native_village_custom COMMAND hmbtn_village_custom_test)

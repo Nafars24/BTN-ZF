@@ -1,3 +1,7 @@
+#if defined(__GNUC__) || defined(__clang__)
+/* HmbtnWorldSprite's optional trailing custom-art pointer is zero for original art. */
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#endif
 #include "new_game_ui.h"
 #include "resource_file.h"
 #include "text_resources.h"
