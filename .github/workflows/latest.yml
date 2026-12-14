@@ -89,5 +89,5 @@ jobs:
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest release-files/* --target "$TARGET_COMMIT" \
             --title "Back To Nature Reborn (latest build)" \
-            --notes "Automatic build of commit $TARGET_COMMIT. Requires your own original game disc; no game data is included." \
+            --notes "Build: $TARGET_COMMIT. Automatic build of the latest commit. Requires your own original game disc; no game data is included." \
             --prerelease

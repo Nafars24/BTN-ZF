@@ -6,6 +6,7 @@
 #include <SDL3/SDL_main.h>
 #include "app.h"
 #include "crash_log.h"
+#include "updater.h"
 #include "psx_data.h"
 #include "disc_import.h"
 #include "data_directory.h"
@@ -196,5 +197,7 @@ int main(int argc, char **argv)
     puts("Native foundation ready (Linux / Windows target).");
     printf("Host pointer width: %u bits\n", (unsigned)(sizeof(void *) * CHAR_BIT));
     puts("Partial native port: title, opening, farm/village interiors, outdoor regions, clock, tools, inventory, forage and adult chickens. Native saves support stable gameplay checkpoints; remaining world systems are pending.");
+    /* Plain launches (shortcuts) check the rolling release first; tools and tests never do. */
+    if (!diagnostics && argc <= 2 && (argc == 1 || options.skip_intro) && hmbtn_updater_check_and_install()) return 0;
     return diagnostics ? 0 : hmbtn_app_run(&options);
 }

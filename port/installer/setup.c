@@ -24,7 +24,7 @@ int hmbtn_setup_run(SDL_Window *window,SDL_Renderer *renderer,const char *destin
 {
     Setup s={.destination=destination};SDL_Thread *worker=NULL;
     bool picker=false,open=true,choose=true;int result=0;
-    SDL_SetWindowTitle(window,"Back To Nature Reborn - Preparar dados do jogo");
+    SDL_SetWindowTitle(window,"Back To Nature Reborn - Prepare game data");
     while(open || picker || worker) {
         SDL_Event event;
         while(SDL_PollEvent(&event)) {
@@ -41,8 +41,8 @@ int hmbtn_setup_run(SDL_Window *window,SDL_Renderer *renderer,const char *destin
         if(picker && SDL_GetAtomicInt(&s.dialog_done)) {
             picker=false;
             if(s.error[0]) {
-                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,"Escolha do disco",
-                    "Nao foi possivel abrir o seletor de arquivos. Arraste o arquivo .bin para esta janela.",window);
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,"Choose disc",
+                    "Could not open the file picker. Drag the .bin file onto this window.",window);
                 s.error[0]=0;
             }
         }
@@ -53,24 +53,24 @@ int hmbtn_setup_run(SDL_Window *window,SDL_Renderer *renderer,const char *destin
         if(worker && SDL_GetAtomicInt(&s.done)) {
             SDL_WaitThread(worker,NULL);worker=NULL;
             if(s.success) { result=1;break; }
-            if(open) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Falha na importacao",s.error,window);
+            if(open) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Import failed",s.error,window);
             SDL_free(s.image);s.image=NULL;s.error[0]=0;
             SDL_SetAtomicInt(&s.done,0);SDL_SetAtomicInt(&s.progress,0);
         }
         SDL_SetRenderDrawColor(renderer,25,47,37,255);SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer,245,225,170,255);
         SDL_RenderDebugText(renderer,12,24,"Back To Nature Reborn");
-        SDL_RenderDebugText(renderer,12,48,"Preparar recursos do porte para PC");
-        SDL_RenderDebugText(renderer,12,80,"Escolha sua copia .bin SLUS_011.15.");
-        SDL_RenderDebugText(renderer,12,96,"Disco americano ou traducao compativel.");
-        SDL_RenderDebugText(renderer,12,128,worker ? "Extraindo e verificando recursos..." : "Enter / clique: escolher arquivo");
-        SDL_RenderDebugText(renderer,12,144,worker ? "Escape: cancelar com seguranca" : "Ou arraste o .bin para esta janela.");
+        SDL_RenderDebugText(renderer,12,48,"Prepare game resources");
+        SDL_RenderDebugText(renderer,12,80,"Choose your SLUS_011.15 .bin.");
+        SDL_RenderDebugText(renderer,12,96,"US disc image.");
+        SDL_RenderDebugText(renderer,12,128,worker ? "Extracting and verifying resources..." : "Enter / click: choose file");
+        SDL_RenderDebugText(renderer,12,144,worker ? "Escape: cancel safely" : "Or drag the .bin onto this window.");
         if(worker) {
             SDL_FRect bar={12,172,(float)SDL_GetAtomicInt(&s.progress)*2.96f,10};
             SDL_RenderFillRect(renderer,&bar);
             char progress[40];snprintf(progress,sizeof(progress),"%d%%",SDL_GetAtomicInt(&s.progress));
             SDL_RenderDebugText(renderer,12,190,progress);
-        } else SDL_RenderDebugText(renderer,12,190,"O .bin nao sera copiado ou alterado.");
+        } else SDL_RenderDebugText(renderer,12,190,"The .bin is never copied or changed.");
         SDL_RenderPresent(renderer);
         if(choose && open && !worker && !picker && !s.image) {
             static const SDL_DialogFileFilter filters[]={{"Disco PS1 (.bin)","bin"}};

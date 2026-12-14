@@ -101,7 +101,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             int prepared=1;
             if(hmbtn_data_directory_available(data_root)) {
                 if(options->setup) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,
-                    "Recursos ja instalados",data_root,host.window);
+                    "Resources already installed",data_root,host.window);
             } else prepared=hmbtn_setup_run(host.window,host.renderer,data_root);
             if(prepared==1 && options->setup && !options->data_root) hmbtn_app_shortcuts();
             if(prepared!=1 || options->setup) {
@@ -154,7 +154,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
         if (!preview && !scene) {
             fprintf(stderr, "Cannot load game resources: %s\nUse --data DIR or --window-test.\n", error);
             if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,
-                "Nao foi possivel carregar os recursos",error,host.window);
+                "Could not load game resources",error,host.window);
             SDL_free(save_path);hmbtn_host_close(&host);
             return 1;
         }
@@ -273,7 +273,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                 puts("Native save loaded; session resources rebound without replaying daily updates.");
             } else {
                 fprintf(stderr,"Cannot continue: %s\n",error);
-                if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Nao foi possivel carregar",error,host.window);
+                if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Could not load",error,host.window);
                 if(preview) hmbtn_title_preview_continue_failed(preview);
                 if(scene) hmbtn_scene_preview_ack_load(scene);
             }
@@ -286,7 +286,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             } else {
                 save_notice.active=false;
                 fprintf(stderr,"Save failed: %s\n",error);
-                if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Nao foi possivel salvar",error,host.window);
+                if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Could not save",error,host.window);
             }
             previous=SDL_GetTicksNS();
         }

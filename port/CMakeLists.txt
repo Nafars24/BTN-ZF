@@ -137,7 +137,10 @@ target_include_directories(hmbtn_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gener
 target_link_libraries(hmbtn_host PUBLIC hmbtn_port_core SDL3::SDL3)
 set_target_properties(hmbtn_host PROPERTIES C_EXTENSIONS OFF)
 
-add_executable(hmbtn_native core/main.c core/crash_log.c)
+add_executable(hmbtn_native core/main.c core/crash_log.c core/updater.c)
+if(DEFINED ENV{GITHUB_SHA} AND NOT "$ENV{GITHUB_SHA}" STREQUAL "")
+    target_compile_definitions(hmbtn_native PRIVATE HMBTN_BUILD_ID="$ENV{GITHUB_SHA}")
+endif()
 target_link_libraries(hmbtn_native PRIVATE hmbtn_host)
 set_target_properties(hmbtn_native PROPERTIES C_EXTENSIONS OFF)
 if(MSVC)

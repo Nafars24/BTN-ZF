@@ -22,8 +22,8 @@ InstallDirRegKey HKCU "Software\BackToNatureReborn" "InstallDir"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchGame
-!define MUI_FINISHPAGE_RUN_TEXT "Iniciar Back To Nature Reborn"
-!define MUI_FINISHPAGE_TEXT "O porte nativo foi instalado.$\r$\nOs dados extraidos ficam na pasta do usuario e sao preservados nas atualizacoes.$\r$\n$\r$\nEste porte ainda e parcial; o jogo completo esta em desenvolvimento."
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Back To Nature Reborn"
+!define MUI_FINISHPAGE_TEXT "Back To Nature Reborn has been installed.$\r$\nExtracted game data is kept in your user folder and is preserved across updates.$\r$\n$\r$\nThe game is a work in progress."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${PAYLOAD}\licenses\CC0.txt"
 !insertmacro MUI_PAGE_DIRECTORY
@@ -32,26 +32,26 @@ Page custom DiscPage DiscLeave
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "PortugueseBR"
+!insertmacro MUI_LANGUAGE "English"
 Var DiscPath
 Var DiscInput
 Function DiscPage
-    !insertmacro MUI_HEADER_TEXT "Recursos do jogo" "Escolha sua copia .bin ou importe ao iniciar pela primeira vez."
+    !insertmacro MUI_HEADER_TEXT "Game data" "Choose your .bin disc image, or import it the first time you start the game."
     nsDialogs::Create 1018
     Pop $0
-    ${NSD_CreateLabel} 0 0 100% 42u "O instalador contem somente o porte para PC. Selecione um disco americano SLUS_011.15 (MODE2/2352), incluindo traducoes compativeis. O .bin nao sera copiado nem alterado."
+    ${NSD_CreateLabel} 0 0 100% 42u "This installer contains only the PC game. Select your own US disc image SLUS_011.15 (MODE2/2352). The .bin file is never copied or modified."
     Pop $0
     ${NSD_CreateFileRequest} 0 52u 78% 13u "$DiscPath"
     Pop $DiscInput
-    ${NSD_CreateBrowseButton} 80% 51u 20% 15u "Procurar..."
+    ${NSD_CreateBrowseButton} 80% 51u 20% 15u "Browse..."
     Pop $0
     ${NSD_OnClick} $0 BrowseDisc
-    ${NSD_CreateLabel} 0 80u 100% 40u "Opcional: deixe vazio para selecionar o disco no primeiro inicio. Nao e necessario instalar Python, SDL ou emulador. Apenas os recursos serao extraidos; executaveis do PS1 nao sao instalados."
+    ${NSD_CreateLabel} 0 80u 100% 40u "Optional: leave empty to choose the disc the first time you start the game. No Python, SDL or emulator is needed. Only game resources are extracted; no PS1 executables are installed."
     Pop $0
     nsDialogs::Show
 FunctionEnd
 Function BrowseDisc
-    nsDialogs::SelectFileDialog open "" "Disco PS1 (*.bin)|*.bin"
+    nsDialogs::SelectFileDialog open "" "PS1 disc image (*.bin)|*.bin"
     Pop $0
     ${If} $0 != ""
         ${NSD_SetText} $DiscInput $0
@@ -61,7 +61,7 @@ Function DiscLeave
     ${NSD_GetText} $DiscInput $DiscPath
     ${If} $DiscPath != ""
         IfFileExists "$DiscPath" valid
-        MessageBox MB_OK|MB_ICONEXCLAMATION "O arquivo selecionado nao existe."
+        MessageBox MB_OK|MB_ICONEXCLAMATION "The selected file does not exist."
         Abort
         valid:
     ${EndIf}
@@ -83,7 +83,7 @@ Section "Porte nativo" Main
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateDirectory "$SMPROGRAMS\Back To Nature Reborn"
     CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Back To Nature Reborn.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
-    CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Preparar dados.lnk" "$INSTDIR\hmbtn_native.exe" "--setup" "$INSTDIR\hmbtn-native.ico"
+    CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Prepare game data.lnk" "$INSTDIR\hmbtn_native.exe" "--setup" "$INSTDIR\hmbtn-native.ico"
     CreateShortCut "$DESKTOP\Back To Nature Reborn.lnk" "$INSTDIR\hmbtn_native.exe" "" "$INSTDIR\hmbtn-native.ico"
     CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Back To Nature Reborn (Skip Intro).lnk" "$INSTDIR\hmbtn_native.exe" "--skip-intro" "$INSTDIR\hmbtn-native.ico"
     CreateShortCut "$SMPROGRAMS\Back To Nature Reborn\Export original sprites.lnk" "$INSTDIR\hmbtn_native.exe" '--dump-sprites "$DESKTOP\BTN-Sprites"' "$INSTDIR\hmbtn-native.ico"
@@ -94,10 +94,10 @@ Section "Porte nativo" Main
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BackToNatureReborn" "DisplayIcon" "$INSTDIR\hmbtn-native.ico"
     ${If} $DiscPath != ""
-        DetailPrint "Extraindo recursos do jogo..."
+        DetailPrint "Extracting game resources..."
         ExecWait '"$INSTDIR\hmbtn_native.exe" --import-bin "$DiscPath"' $0
         ${If} $0 != 0
-            MessageBox MB_OK|MB_ICONINFORMATION "Os arquivos do aplicativo foram instalados, mas a importacao nao foi concluida (ou ja existem dados). Dados existentes foram preservados. Inicie o jogo para consultar ou preparar os recursos."
+            MessageBox MB_OK|MB_ICONINFORMATION "The game was installed, but the disc import did not finish (or data already exists). Existing data was kept. Start the game to check or prepare the resources."
         ${EndIf}
     ${EndIf}
 SectionEnd
@@ -108,7 +108,7 @@ Section "Uninstall"
     Delete "$SMPROGRAMS\Back To Nature Reborn\Export original sprites.lnk"
     Delete "$DESKTOP\Back To Nature Reborn (Skip Intro).lnk"
     Delete "$SMPROGRAMS\Back To Nature Reborn\Back To Nature Reborn (Skip Intro).lnk"
-    Delete "$SMPROGRAMS\Back To Nature Reborn\Preparar dados.lnk"
+    Delete "$SMPROGRAMS\Back To Nature Reborn\Prepare game data.lnk"
     RMDir "$SMPROGRAMS\Back To Nature Reborn"
     Delete "$INSTDIR\hmbtn_native.exe"
     Delete "$INSTDIR\SDL3.dll"

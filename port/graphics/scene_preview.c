@@ -631,13 +631,64 @@ static bool dump_animation(const char *dir,const char *name,const HmbtnAnimation
     free(buffer);
     return true;
 }
+static uint64_t fnv(const uint8_t *d,size_t n){uint64_t h=1469598103934665603ull;for(size_t i=0;i<n;++i){h^=d[i];h*=1099511628211ull;}return h;}
 bool hmbtn_scene_dump_sprites(HmbtnScenePreview *s,const char *dir,char *error,size_t error_size)
 {
     if(!s || !dir || !SDL_CreateDirectory(dir)) { snprintf(error,error_size,"Cannot create %s",dir ? dir : "(null)");return false; }
     unsigned written=0;
-    if(s->player_animation.data && !dump_animation(dir,"mc",&s->player_animation,s->player_atlas,&written,error,error_size)) return false;
-    if(s->actor_animation[17].data && !dump_animation(dir,"thomas",&s->actor_animation[17],s->mayor_atlas,&written,error,error_size)) return false;
+    char sub[1100];
+    snprintf(sub,sizeof(sub),"%s/player",dir);SDL_CreateDirectory(sub);
+    if(s->player_animation.data && !dump_animation(sub,"mc",&s->player_animation,s->player_atlas,&written,error,error_size)) return false;
+    snprintf(sub,sizeof(sub),"%s/opening_actors",dir);SDL_CreateDirectory(sub);
+    for(unsigned id=0;id<HMBTN_VILLAGERS;++id) if(s->actor_animation[id].data) {
+        char name[32];snprintf(name,sizeof(name),id==17 ? "thomas_event" : "actor%02u",id);
+        if(!dump_animation(sub,name,&s->actor_animation[id],s->mayor_atlas,&written,error,error_size)) return false;
+    }
+    /* Every villager art pack in the disc table; identical copies are written once. */
+    snprintf(sub,sizeof(sub),"%s/villagers",dir);SDL_CreateDirectory(sub);
+    static uint64_t seen[4096];unsigned seen_count=0;
+    const HmbtnFarmClock clock={0};
+    for(unsigned row=0;row<35;++row) {
+        HmbtnVillageArt art;memset(&art,0,sizeof(art));
+        char detail[256]={0};
+        if(!hmbtn_village_art_update(&art,s->data_root,row,&clock,detail,sizeof(detail))) { hmbtn_village_art_close(&art);continue; }
+        for(unsigned id=0;id<37;++id) {
+            const HmbtnAnimation *an=&art.animations[0][id];
+            if(!an->data) continue;
+            const uint64_t h=fnv(an->data,an->size)^((uint64_t)id<<56);
+            bool dup=false;for(unsigned k=0;k<seen_count;++k) if(seen[k]==h) dup=true;
+            if(dup || seen_count>=4096) continue;
+            seen[seen_count++]=h;
+            char name[48];snprintf(name,sizeof(name),"villager%02u_pack%02u",id,row);
+            if(!dump_animation(sub,name,an,art.atlases[0],&written,error,error_size)) { hmbtn_village_art_close(&art);return false; }
+        }
+        hmbtn_village_art_close(&art);
+    }
+    /* Animals. */
+    snprintf(sub,sizeof(sub),"%s/animals",dir);SDL_CreateDirectory(sub);
+    HmbtnDogArt dog;memset(&dog,0,sizeof(dog));
+    if(hmbtn_dog_art_load(&dog,s->data_root,error,error_size)) {
+        for(unsigned i=0;i<2;++i) if(dog.animation[i].data) { char n[32];snprintf(n,sizeof(n),"dog%u",i);dump_animation(sub,n,&dog.animation[i],dog.atlas[i],&written,error,error_size); }
+    }
+    hmbtn_dog_art_close(&dog);
+    HmbtnHorseArt horse;memset(&horse,0,sizeof(horse));
+    if(hmbtn_horse_art_load(&horse,s->data_root,error,error_size)) {
+        for(unsigned i=0;i<2;++i) if(horse.animation[i].data) { char n[32];snprintf(n,sizeof(n),"horse%u",i);dump_animation(sub,n,&horse.animation[i],horse.atlas[i],&written,error,error_size); }
+    }
+    hmbtn_horse_art_close(&horse);
+    HmbtnPoultryArt poultry;memset(&poultry,0,sizeof(poultry));
+    if(hmbtn_poultry_art_load(&poultry,s->data_root,error,error_size)) {
+        dump_animation(sub,"chicken_adult",&poultry.adult,poultry.atlas,&written,error,error_size);
+        dump_animation(sub,"chick",&poultry.chick,poultry.atlas,&written,error,error_size);
+    }
+    hmbtn_poultry_art_close(&poultry);
+    HmbtnLivestockArt cow;memset(&cow,0,sizeof(cow));
+    if(hmbtn_livestock_art_load(&cow,s->data_root,error,error_size)) {
+        for(unsigned i=0;i<10;++i) if(cow.animation[i].data) { char n[32];snprintf(n,sizeof(n),"livestock%u",i);dump_animation(sub,n,&cow.animation[i],cow.atlas,&written,error,error_size); }
+    }
+    hmbtn_livestock_art_close(&cow);
     printf("Sprite export: %u animation strips written to %s\n",written,dir);
+    error[0]=0;
     if(!written) { snprintf(error,error_size,"No animation could be exported");return false; }
     return true;
 }
