@@ -129,7 +129,16 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                 scene = hmbtn_scene_house_create(host.renderer, data_root, error, sizeof(error));
             else if (options->childhood_preview)
                 scene = hmbtn_scene_childhood_create(host.renderer, data_root, error, sizeof(error));
-            else if (options->intro_preview)
+            else if (options->dump_sprites) {
+                scene = hmbtn_scene_intro_create(host.renderer, data_root, error, sizeof(error));
+                const bool done = scene && hmbtn_scene_dump_sprites(scene,options->dump_sprites,error,sizeof(error));
+                if(scene) hmbtn_scene_preview_destroy(scene);
+                SDL_free(data_root);SDL_free(save_path);hmbtn_host_close(&host);
+                if(!done) fprintf(stderr,"Sprite export failed: %s\n",error);
+                if(!options->frame_limit) SDL_ShowSimpleMessageBox(done ? SDL_MESSAGEBOX_INFORMATION : SDL_MESSAGEBOX_ERROR,
+                    done ? "Sprites exported" : "Sprite export failed",done ? options->dump_sprites : error,NULL);
+                return done ? 0 : 1;
+            } else if (options->intro_preview)
                 scene = hmbtn_scene_intro_create(host.renderer, data_root, error, sizeof(error));
             else if (options->scene_preview)
                 scene = hmbtn_scene_preview_create(host.renderer, data_root, error, sizeof(error));

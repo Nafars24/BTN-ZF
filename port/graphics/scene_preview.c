@@ -586,6 +586,61 @@ HmbtnScenePreview *hmbtn_scene_childhood_create(SDL_Renderer *renderer,
 fail:
     hmbtn_scene_preview_destroy(s); return NULL;
 }
+
+/* Local reference export: original art decoded from the user's own disc, never stored in the repository. */
+static bool dump_animation(const char *dir,const char *name,const HmbtnAnimation *animation,const HmbtnImageAtlas *atlas,
+    unsigned *written,char *error,size_t error_size)
+{
+    enum { W=512,H=512,OX=256,OY=384 };
+    uint8_t *buffer=malloc((size_t)W*H*4);
+    if(!buffer) { snprintf(error,error_size,"Out of memory");return false; }
+    for(unsigned a=0;a<animation->count[3];++a) {
+        const unsigned frames=hmbtn_read_le16(animation->data+animation->section[3]+a*4);
+        if(!frames || frames>64) continue;
+        int minx=W,miny=H,maxx=-1,maxy=-1;
+        uint8_t *strip=calloc((size_t)frames*W*H,4);
+        if(!strip) { free(buffer);snprintf(error,error_size,"Out of memory");return false; }
+        bool any=false;
+        for(unsigned f=0;f<frames;++f) {
+            memset(buffer,0,(size_t)W*H*4);
+            const HmbtnAnimationPlayer player={(uint16_t)a,(uint16_t)f,0};
+            char detail[128]={0};
+            if(!hmbtn_animation_draw(animation,atlas,&player,OX,OY,buffer,W,H,(size_t)W*H*4,detail,sizeof(detail))) continue;
+            for(int y=0;y<H;++y) for(int x=0;x<W;++x) {
+                const uint8_t *px=&buffer[((size_t)y*W+x)*4];
+                if(px[3]) { any=true;if(x<minx) minx=x;if(x>maxx) maxx=x;if(y<miny) miny=y;if(y>maxy) maxy=y; }
+                memcpy(&strip[((size_t)y*frames*W+(size_t)f*W+x)*4],px,4);
+            }
+        }
+        if(any) {
+            const int w=maxx-minx+1,h=maxy-miny+1;
+            uint8_t *out=calloc((size_t)w*frames*h,4);
+            if(out) {
+                for(unsigned f=0;f<frames;++f) for(int y=0;y<h;++y)
+                    memcpy(&out[((size_t)y*frames*w+(size_t)f*w)*4],&strip[((size_t)(miny+y)*frames*W+(size_t)f*W+minx)*4],(size_t)w*4);
+                SDL_Surface *surface=SDL_CreateSurfaceFrom((int)(w*frames),h,SDL_PIXELFORMAT_RGBA32,out,(int)(w*frames*4));
+                char path[1024];
+                snprintf(path,sizeof(path),"%s/%s_anim%03u_%uframes.png",dir,name,a,frames);
+                if(surface && SDL_SavePNG(surface,path)) ++*written;
+                SDL_DestroySurface(surface);
+                free(out);
+            }
+        }
+        free(strip);
+    }
+    free(buffer);
+    return true;
+}
+bool hmbtn_scene_dump_sprites(HmbtnScenePreview *s,const char *dir,char *error,size_t error_size)
+{
+    if(!s || !dir || !SDL_CreateDirectory(dir)) { snprintf(error,error_size,"Cannot create %s",dir ? dir : "(null)");return false; }
+    unsigned written=0;
+    if(s->player_animation.data && !dump_animation(dir,"mc",&s->player_animation,s->player_atlas,&written,error,error_size)) return false;
+    if(s->actor_animation[17].data && !dump_animation(dir,"thomas",&s->actor_animation[17],s->mayor_atlas,&written,error,error_size)) return false;
+    printf("Sprite export: %u animation strips written to %s\n",written,dir);
+    if(!written) { snprintf(error,error_size,"No animation could be exported");return false; }
+    return true;
+}
 void hmbtn_scene_intro_registration(HmbtnScenePreview *s, const HmbtnRegistration *registration)
 {
     if (!s || !registration) return;
