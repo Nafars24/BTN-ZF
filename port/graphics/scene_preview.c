@@ -1209,6 +1209,17 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             memcpy(actors[count++].position,actor->position,sizeof(actors[0].position));
             if (actor->marker != 1) hmbtn_new_game_ui_cursor(s->ui,&actors[count++],actor->position,actor->marker == 2);
         }
+        if(s->opening && s->session->story.active) for(unsigned i=0;i<HMBTN_STORY_ACTORS;++i) {
+            const HmbtnIntroActor *a=&s->session->story.actor[i];
+            const unsigned id=s->session->story.actor_id[i];
+            const HmbtnImageAtlas *atlas;
+            /* Claire has no original art: Mary's stands in until her own sprite is installed. */
+            const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,id<37 ? id : 14,&atlas);
+            if(!a->visible || !ani || count>=510) continue;
+            actors[count]=(HmbtnWorldSprite){ani,atlas,a->sprite,{0},0,0,
+                hmbtn_custom_sprite(id,a->facing,a->sprite.animation,a->sprite.frame)};
+            memcpy(actors[count++].position,a->position,sizeof(a->position));
+        }
         if(s->session->visit.active && s->session->visit.prop.visible) {
             if(!s->event_prop_animation.data || count>=512) {
                 snprintf(error,error_size,"Staged event item art unavailable");return false;

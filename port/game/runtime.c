@@ -771,6 +771,32 @@ static bool opening_tick(HmbtnSessionFrame *s, uint32_t held, char *error, size_
         if(++s->session->overnight_tick>=45 && !morning(s,false,error,error_size)) return false;
         goto opening_done;
     }
+    if(s->session->story.active) {
+        HmbtnStory *st=&s->session->story;
+        HmbtnMessage *m=&s->session->dialogue.message;
+        s->session->control.enabled=false;
+        s->session->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->session->intro.player.facing,0};
+        if(st->say_open) {
+            const int sound=hmbtn_message_tick(m,s->input.pressed,held);
+            if(sound>=0) ui_sound(s,(unsigned)sound);
+            if(m->phase==HMBTN_MESSAGE_CLOSED) hmbtn_story_message_closed(st);
+        } else {
+            int flag=-1;
+            const bool done=hmbtn_story_tick(st,&flag);
+            if(flag>=0 && flag<(int)HMBTN_VILLAGE_FLAGS) s->session->village.flags[flag]=true;
+            const char *text=hmbtn_story_pending_text(st);
+            if(text) {
+                uint8_t record[HMBTN_STORY_TEXT_RECORD];
+                if(!hmbtn_story_encode(text,record) || !message_record(s,record,sizeof(record),m,error,error_size)) {
+                    if(!error[0]) snprintf(error,error_size,"Story text could not be encoded");
+                    return false;
+                }
+                hmbtn_story_message_opened(st);
+            }
+            if(done) { s->session->control.enabled=true;s->session->control.mode=0; }
+        }
+        goto opening_done;
+    }
     if(s->session->completion_reported && s->session->control.enabled && s->session->area==80 && !s->session->animal_event && !s->session->visit.active
             && !s->session->intro.fade_level
             && !s->session->travel_tick && !s->session->door_tick && !s->session->sleep.active && !s->session->control.exit_pending
@@ -790,6 +816,11 @@ static bool opening_tick(HmbtnSessionFrame *s, uint32_t held, char *error, size_
             && !s->session->dog.carry_phase && !s->session->dog.whistling && !s->session->horse.whistling && !s->session->quick_ticks
             && !s->session->talk.active && s->session->feed_shop.phase==HMBTN_SHOP_OFF
             && s->session->event_item.phase==HMBTN_EVENT_ITEM_IDLE && s->session->farm_action.phase==HMBTN_FARM_ACTION_FREE) {
+        if(hmbtn_story_claire_due(s->session->village.flags,s->session->area,s->session->game.clock.season,s->session->game.clock.day)) {
+            hmbtn_story_begin(&s->session->story,HMBTN_STORY_CLAIRE_ARRIVAL,&s->session->intro.player);
+            s->session->control.enabled=false;s->session->trigger_entry=false;
+            goto opening_done;
+        }
         const unsigned event=hmbtn_farm_event_trigger(&s->session->triggers,&s->session->village,&s->session->game.clock,s->session->game.weather.today,
             s->session->previous_place,s->session->trigger_entry ? 2u : 0u,0,s->session->house.inventory);
         s->session->trigger_entry=false;

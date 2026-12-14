@@ -1,0 +1,42 @@
+#ifndef HMBTN_STORY_H
+#define HMBTN_STORY_H
+/* Back To Nature Reborn: custom story scenes. A scene is a small data-driven
+ * script (see story.c) layered on the exploration scene. It owns a few
+ * temporary actors and shows Indonesian text through the original message box.
+ * Nothing here reads or alters the original event bytecode. */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "farm_intro.h"
+
+enum { HMBTN_STORY_ACTORS = 3, HMBTN_STORY_TEXT_RECORD = 8192 };
+typedef struct HmbtnStory {
+    bool active;
+    unsigned scene, pc, timer;
+    bool say_pending;          /* A message record is wanted for the current step. */
+    bool say_open;             /* The message is on screen. */
+    int32_t anchor[3];
+    unsigned look;             /* Player facing when the scene began (0..3). */
+    unsigned actor_id[HMBTN_STORY_ACTORS];
+    HmbtnIntroActor actor[HMBTN_STORY_ACTORS];
+} HmbtnStory;
+
+/* Story scene ids. */
+enum { HMBTN_STORY_NONE = 0, HMBTN_STORY_CLAIRE_ARRIVAL = 1 };
+
+/* Encode ASCII text (\n = new line, wrapped to the message box) as a 8192-byte
+ * message record using the original font glyph codes. No face art. */
+bool hmbtn_story_encode(const char *text, uint8_t record[HMBTN_STORY_TEXT_RECORD]);
+
+/* True when the Claire arrival should start now (beach, summer 13, once). */
+bool hmbtn_story_claire_due(const bool *village_flags, unsigned area, unsigned season, unsigned day);
+void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *player);
+/* Text for the pending message, or NULL. */
+const char *hmbtn_story_pending_text(const HmbtnStory *s);
+/* Mark the pending message as shown / finished. */
+void hmbtn_story_message_opened(HmbtnStory *s);
+void hmbtn_story_message_closed(HmbtnStory *s);
+/* Advance the script by one tick (not while a message is open). Returns true
+ * when the scene just finished; *set_flag receives a village flag to raise (or -1). */
+bool hmbtn_story_tick(HmbtnStory *s, int *set_flag);
+#endif

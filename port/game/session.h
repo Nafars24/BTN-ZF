@@ -18,6 +18,7 @@
 #include "house_control.h"
 #include "services.h"
 #include "farm_carry.h"
+#include "story.h"
 #include "farm_feed.h"
 #include "farm_gather.h"
 #include "farm_menu.h"
@@ -86,6 +87,7 @@ typedef struct HmbtnSession {
     HmbtnFarmIntro intro;
     uint8_t event_code[3296]; /* Validated bytecode, never a loan from event art. */
     HmbtnFarmVisit visit;
+    HmbtnStory story; /* Back To Nature Reborn custom scene, not original bytecode. */
     HmbtnVillageTalk talk;
     HmbtnHouseInteraction house; /* Includes counters borrowed by talk. */
     HmbtnNewGame dialogue,animal_name;
