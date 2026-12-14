@@ -2,6 +2,7 @@
 /* HmbtnWorldSprite's optional trailing custom-art pointer is zero for original art. */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #endif
+#include <SDL3/SDL.h>
 #include "new_game_ui.h"
 #include "resource_file.h"
 #include "text_resources.h"
@@ -160,6 +161,23 @@ static bool text(HmbtnNewGameUI *u,uint8_t *p,const uint16_t *words,unsigned cou
         }
     }
     return true;
+}
+bool hmbtn_ui_dump_font(HmbtnNewGameUI *u,const char *path,char *error,size_t error_size)
+{
+    uint8_t *frame=calloc((size_t)WIDTH*HEIGHT,4);
+    if(!frame) { snprintf(error,error_size,"Out of memory");return false; }
+    for(unsigned i=0;i<WIDTH*HEIGHT;++i) { frame[i*4]=40;frame[i*4+1]=60;frame[i*4+2]=90;frame[i*4+3]=255; }
+    for(unsigned code=0;code<256;++code)
+        if(!glyph(u,frame,(uint16_t)code,(int)(code&15)*8,(int)(code>>4)*12,3,error,error_size)) { free(frame);return false; }
+    const int sw=16*8*4,sh=16*12*4;
+    uint8_t *big=malloc((size_t)sw*sh*4);
+    if(!big) { free(frame);snprintf(error,error_size,"Out of memory");return false; }
+    for(int y=0;y<sh;++y) for(int x=0;x<sw;++x) memcpy(big+((size_t)y*sw+x)*4,frame+((size_t)(y/4)*WIDTH+x/4)*4,4);
+    SDL_Surface *surface=SDL_CreateSurfaceFrom(sw,sh,SDL_PIXELFORMAT_RGBA32,big,sw*4);
+    const bool ok=surface && SDL_SavePNG(surface,path);
+    if(!ok) snprintf(error,error_size,"Cannot write %s",path);
+    SDL_DestroySurface(surface);free(big);free(frame);
+    return ok;
 }
 bool hmbtn_ui_text(HmbtnNewGameUI *u,uint8_t *p,const uint16_t *words,unsigned count,
     int x,int y,int spacing,unsigned palette,char *error,size_t error_size)
