@@ -59,7 +59,7 @@ typedef enum { OP_SAY, OP_AUTOWALK, OP_WAIT, OP_PLACE, OP_POSE, OP_TURNTO, OP_GO
  * s = units to the side (positive = toward the bottom-left of the screen). */
 typedef struct { Op op; unsigned actor; int a, b; const char *text; } Step;
 enum { CLAIRE = 0, KAI = 1, DOUG = 2 };
-enum { SPEED = 24, POSE_LYING = 5 };
+enum { SPEED = 24, POSE_LYING = 5, WALK_REACH = 2600 };
 #define FLAG_CLAIRE_ARRIVED 1185u /* HMBTN_ORIGINAL_VILLAGE_FLAGS + 1: custom flag, saved with the village */
 
 /* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. */
@@ -69,9 +69,9 @@ enum { NOFACE = -1, FACE_MC = NOFACE,
 /* Where people come from: the stairs lie behind the player (-f); Kai's beach house is up
  * the screen, toward back-right/back-left (f -2400, s -2400). */
 static const Step claire_arrival[] = {
-    { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
-    { OP_PLACE, CLAIRE, 500, 0, NULL },
+    { OP_PLACE, CLAIRE, 500, 0, NULL },   /* she is already there while the player is still on the stairs */
     { OP_POSE, CLAIRE, POSE_LYING, 0, NULL },
+    { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
     { OP_WAIT, 0, 40, 0, NULL },
     { OP_SAY, 0, FACE_MC, 0, "Ada seseorang... terbaring di atas pasir!" },
     { OP_SAY, 0, FACE_MC, 0, "Hei... kau bisa dengar aku?\n...Dia tidak menjawab. Napasnya lemah sekali." },
@@ -120,8 +120,13 @@ void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *pla
 {
     memset(s, 0, sizeof(*s));
     s->active = true; s->scene = scene;
+    /* The walk heads +x (pad right) from the top of the stairs; Claire lies WALK_REACH ahead
+     * of the start and everyone else is placed relative to her (f = 500 is her spot). */
+    s->look = 3;
     for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
-    s->look = player->facing & 3u;
+    s->anchor[0] += WALK_REACH - 500;
+    for (int i = 0; i < 3; ++i) s->last[i] = player->position[i];
+    printf("Story: start at x=%d y=%d z=%d\n", player->position[0], player->position[1], player->position[2]);
     s->actor_id[CLAIRE] = 37; s->actor_id[KAI] = 25; s->actor_id[DOUG] = 6;
 }
 static const Step *step(const HmbtnStory *s) { return &claire_arrival[s->pc]; }
@@ -180,9 +185,8 @@ bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_fla
         s->walking = true;
         if (s->timer > 1 && (dx < 0 ? -dx : dx) + (dz < 0 ? -dz : dz) < 2) ++s->still; else s->still = 0;
         for (int i = 0; i < 3; ++i) s->last[i] = player->position[i];
-        if ((s->timer > 30 && s->still >= 10) || s->timer > 450) {
-            s->walking = false; s->look = 3;
-            for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
+        if ((s->timer > 30 && s->still >= 10) || s->timer > 450 || player->position[0] >= s->anchor[0]) {
+            s->walking = false;
             printf("Story: walk ended at x=%d y=%d z=%d after %u ticks\n", player->position[0], player->position[1], player->position[2], s->timer);
             ++s->pc; s->timer = 0;
         }
