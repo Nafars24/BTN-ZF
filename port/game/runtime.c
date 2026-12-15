@@ -779,6 +779,7 @@ static bool opening_tick(HmbtnSessionFrame *s, uint32_t held, char *error, size_
             s->session->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->session->intro.player.facing,0};
             const int sound=hmbtn_message_tick(m,s->input.pressed,held);
             if(sound>=0) ui_sound(s,(unsigned)sound);
+            if(!effect(s,(HmbtnRuntimeEffect){.kind=HMBTN_RUNTIME_PORTRAIT,.data=m})) return false;
             if(m->phase==HMBTN_MESSAGE_CLOSED) hmbtn_story_message_closed(st);
             goto opening_done;
         }

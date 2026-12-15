@@ -18,6 +18,9 @@ typedef struct HmbtnStory {
     bool walking;              /* The player is being walked by synthetic input (real exploration). */
     int32_t last[3];
     unsigned still;
+    int32_t goal[HMBTN_STORY_ACTORS][2];
+    bool has_goal[HMBTN_STORY_ACTORS];
+    unsigned fade, fade_from;  /* 0 = clear, 255 = black; drawn over the frame */
     int32_t anchor[3];
     unsigned look;             /* Player facing when the scene began (0..3). */
     unsigned actor_id[HMBTN_STORY_ACTORS];

@@ -1411,6 +1411,10 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
         const unsigned cooking_shade=hmbtn_house_kitchen_shade(&s->session->house);
         if(cooking_shade) for(size_t i=0;i<FRAME_BYTES;++i) if(i%4!=3)
             s->pixels[i]=(uint8_t)(s->pixels[i]>cooking_shade ? s->pixels[i]-cooking_shade : 0);
+        if(s->session->story.fade) { /* story fade to black, applied before the HD layer measures the grading */
+            const unsigned keep=255u-(s->session->story.fade>255u ? 255u : s->session->story.fade);
+            for(unsigned i=0;i<320*240;++i) for(unsigned c=0;c<3;++c) s->pixels[i*4+c]=(uint8_t)(s->pixels[i*4+c]*keep/255u);
+        }
         unsigned hd_count=0;
         const HmbtnHdMark *hd_marks=hmbtn_model_renderer_marks(s->geometry,&hd_count);
         s->hd_active=false;

@@ -18,9 +18,9 @@ typedef struct Character {
     HmbtnCustomImage image[MAX_VARIANTS][DIRECTIONS][PHASES];
     /* "format strips": original animation layout. anim 0 = idle (frame = facing), anim 1..4 = walk per facing. */
     bool strips;
-    unsigned anim_frames[5];
-    Source anim_source[5][8];
-    HmbtnCustomImage anim_image[MAX_VARIANTS][5][8];
+    unsigned anim_frames[6];
+    Source anim_source[6][8];
+    HmbtnCustomImage anim_image[MAX_VARIANTS][6][8];
 } Character;
 static Character characters[MAX_CHARACTERS];
 static unsigned character_count,mode;
@@ -106,7 +106,7 @@ static void free_character(Character *c)
         SDL_free(c->source[d][p].rgba);
         for(unsigned v=0;v<MAX_VARIANTS;++v) SDL_free((void *)c->image[v][d][p].rgba);
     }
-    for(int a=0;a<5;++a) for(int f=0;f<8;++f) {
+    for(int a=0;a<6;++a) for(int f=0;f<8;++f) {
         SDL_free(c->anim_source[a][f].rgba);
         for(unsigned v=0;v<MAX_VARIANTS;++v) SDL_free((void *)c->anim_image[v][a][f].rgba);
     }
@@ -137,7 +137,7 @@ static bool load_character(const char *folder,const char *name)
             if(d>=0) c->facing[n]=d;
         } else if(!strncmp(line,"format strips",13)) {
             c->strips=true;
-        } else if(sscanf(line,"anim %u %u %255s",&n,&m,file)==3 && n<5 && m<8) {
+        } else if(sscanf(line,"anim %u %u %255s",&n,&m,file)==3 && n<6 && m<8) {
             snprintf(path,sizeof(path),"%s/%s/%s",folder,name,file);
             if(!load_png(path,&c->anim_source[n][m])) { SDL_Log("Custom sprite %s: cannot load %s",name,file);ok=false; }
             else if(m+1>c->anim_frames[n]) c->anim_frames[n]=m+1;
@@ -152,26 +152,26 @@ static bool load_character(const char *folder,const char *name)
     if(c->strips) {
         if(c->anim_frames[0]!=4) ok=false;
         for(int a=1;a<5;++a) if(!c->anim_frames[a]) ok=false;
-        for(int a=0;a<5 && ok;++a) for(unsigned f=0;f<c->anim_frames[a];++f) if(!c->anim_source[a][f].rgba) ok=false;
+        for(int a=0;a<6 && ok;++a) for(unsigned f=0;f<c->anim_frames[a];++f) if(!c->anim_source[a][f].rgba) ok=false;
     } else for(int d=0;d<DIRECTIONS && ok;++d) for(int p=0;p<PHASES;++p) if(!c->source[d][p].rgba) ok=false;
     if(!ok || !have_villager || !c->variant_count) { SDL_Log("Custom sprite %s: incomplete manifest",name);free_character(c);return false; }
     int tallest=1;
     if(c->strips) {
-        for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f) if(c->anim_source[a][f].height>tallest) tallest=c->anim_source[a][f].height;
+        for(int a=0;a<6;++a) for(unsigned f=0;f<c->anim_frames[a];++f) if(c->anim_source[a][f].height>tallest) tallest=c->anim_source[a][f].height;
         for(unsigned v=0;v<c->variant_count && ok;++v) {
             const double factor=(double)c->height[v]/tallest;
-            for(int a=0;a<5 && ok;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
+            for(int a=0;a<6 && ok;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
                 if(!scale_image(&c->anim_source[a][f],c->height[v],factor,&c->anim_image[v][a][f])) { ok=false;break; }
         }
         if(!ok) { free_character(c);return false; }
         for(unsigned v=0;v<c->variant_count;++v) {
-            HmbtnCustomImage *list[5*8];unsigned n=0;
-            for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f) list[n++]=&c->anim_image[v][a][f];
+            HmbtnCustomImage *list[6*8];unsigned n=0;
+            for(int a=0;a<6;++a) for(unsigned f=0;f<c->anim_frames[a];++f) list[n++]=&c->anim_image[v][a][f];
             fit_feet(list,n);
         }
-        if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
+        if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int a=0;a<6;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
             c->anim_image[0][a][f].hd=&c->anim_image[c->variant_count-1][a][f];
-        for(int a=0;a<5;++a) for(int f=0;f<8;++f) { SDL_free(c->anim_source[a][f].rgba);c->anim_source[a][f].rgba=NULL; }
+        for(int a=0;a<6;++a) for(int f=0;f<8;++f) { SDL_free(c->anim_source[a][f].rgba);c->anim_source[a][f].rgba=NULL; }
         ++character_count;
         return true;
     }
@@ -239,7 +239,7 @@ const HmbtnCustomImage *hmbtn_custom_sprite(unsigned villager,unsigned facing,un
         if(c->villager!=villager) continue;
         const unsigned v=mode-1<c->variant_count ? mode-1 : c->variant_count-1;
         if(c->strips) {
-            if(animation>4) return NULL; /* Other poses keep the original art. */
+            if(animation>5 || !c->anim_frames[animation]) return NULL; /* Other poses keep the original art. */
             const unsigned f=animation ? frame%c->anim_frames[animation] : facing;
             return &c->anim_image[v][animation][f];
         }

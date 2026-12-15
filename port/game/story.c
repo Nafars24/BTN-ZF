@@ -52,43 +52,58 @@ bool hmbtn_story_encode(const char *text, int face_bank, uint8_t record[HMBTN_ST
 }
 
 /* ---- scene script ---- */
-typedef enum { OP_SAY, OP_AUTOWALK, OP_WAIT, OP_PLACE, OP_FACE, OP_WALK, OP_HIDE, OP_FLAG, OP_END } Op;
-/* Coordinates are relative to the anchor (the player's place when the scene
- * starts): f = units ahead along the player's facing, s = units to the side. */
+typedef enum { OP_SAY, OP_AUTOWALK, OP_WAIT, OP_PLACE, OP_POSE, OP_TURNTO, OP_GO, OP_ARRIVE, OP_FADE,
+    OP_HIDE, OP_FLAG, OP_END } Op;
+/* Coordinates are relative to the anchor (the player's place when the walk to the shore
+ * ended): f = units along the player's facing (toward the sea, away from the stairs),
+ * s = units to the side (positive = toward the bottom-left of the screen). */
 typedef struct { Op op; unsigned actor; int a, b; const char *text; } Step;
-enum { CLAIRE = 0, KAI = 1, DUKE = 2 };
-enum { SPEED = 24 };
+enum { CLAIRE = 0, KAI = 1, DOUG = 2 };
+enum { SPEED = 24, POSE_LYING = 5 };
 #define FLAG_CLAIRE_ARRIVED 1185u /* HMBTN_ORIGINAL_VILLAGE_FLAGS + 1: custom flag, saved with the village */
 
-/* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. Filled in once the
- * bank sheet from --dump-sprites is read. */
+/* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. */
 enum { NOFACE = -1, FACE_MC = NOFACE,
-    FACE_KAI_SURPRISED = 166, FACE_KAI_WORRIED = 169,   /* Kai: banks 164..170 */
-    FACE_DUKE_ALARMED = 134, FACE_DUKE_CALM = 133 };    /* Duke: banks 132..135 */
+    FACE_KAI_SURPRISED = 154, FACE_KAI_WORRIED = 157, FACE_KAI_CALM = 156,   /* Kai: banks 152..158 */
+    FACE_DOUG_ALARMED = 33, FACE_DOUG_CALM = 32 };                           /* Doug (Ann's father): 32..36 */
+/* Where people come from: the stairs lie behind the player (-f); Kai's beach house is up
+ * the screen, toward back-right/back-left (f -2400, s -2400). */
 static const Step claire_arrival[] = {
     { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
     { OP_PLACE, CLAIRE, 500, 0, NULL },
-    { OP_FACE, CLAIRE, -1, 0, NULL },
+    { OP_POSE, CLAIRE, POSE_LYING, 0, NULL },
     { OP_WAIT, 0, 40, 0, NULL },
     { OP_SAY, 0, FACE_MC, 0, "Ada seseorang... terbaring di atas pasir!" },
     { OP_SAY, 0, FACE_MC, 0, "Hei... kau bisa dengar aku?\n...Dia tidak menjawab. Napasnya lemah sekali." },
-    { OP_PLACE, KAI, 500, 3400, NULL },
-    { OP_WALK, KAI, 500, 450, NULL },
+    { OP_PLACE, KAI, -2400, -2400, NULL },
+    { OP_GO, KAI, 250, -450, NULL },
+    { OP_ARRIVE, 0, 0, 0, NULL },
+    { OP_TURNTO, KAI, 500, 0, NULL },
     { OP_SAY, KAI, FACE_KAI_SURPRISED, 0, "Hei, Kawan! Kau juga lihat itu? Dia terdampar, ya?!" },
-    { OP_SAY, KAI, FACE_KAI_WORRIED, 0, "Jangan disentuh dulu! Aku panggil Duke. Tunggu di sini!" },
-    { OP_WALK, KAI, 500, 3400, NULL },
+    { OP_SAY, KAI, FACE_KAI_WORRIED, 0, "Jangan disentuh dulu! Aku panggil Doug di penginapan. Tunggu di sini!" },
+    { OP_GO, KAI, -3400, -450, NULL },
+    { OP_ARRIVE, 0, 0, 0, NULL },
     { OP_HIDE, KAI, 0, 0, NULL },
-    { OP_WAIT, 0, 90, 0, NULL },
-    { OP_SAY, 0, NOFACE, 0, "Beberapa saat kemudian..." },
-    { OP_PLACE, DUKE, 500, -3400, NULL },
-    { OP_WALK, DUKE, 500, -450, NULL },
-    { OP_SAY, DUKE, FACE_DUKE_ALARMED, 0, "Astaga... dia masih bernapas." },
-    { OP_SAY, DUKE, FACE_DUKE_CALM, 0, "Tak ada tanda pengenal. Hanya liontin aneh di lehernya." },
-    { OP_SAY, DUKE, FACE_DUKE_CALM, 0, "Biar kubawa dia ke penginapan. Kau ikut, ya." },
+    { OP_FADE, 0, 255, 25, NULL },
+    { OP_WAIT, 0, 40, 0, NULL },
+    { OP_FADE, 0, 0, 25, NULL },
+    { OP_PLACE, DOUG, -3400, 150, NULL },
+    { OP_PLACE, KAI, -3400, -300, NULL },
+    { OP_GO, DOUG, 250, 400, NULL },
+    { OP_GO, KAI, 100, -450, NULL },
+    { OP_ARRIVE, 0, 0, 0, NULL },
+    { OP_TURNTO, DOUG, 500, 0, NULL },
+    { OP_TURNTO, KAI, 500, 0, NULL },
+    { OP_SAY, DOUG, FACE_DOUG_ALARMED, 0, "Astaga... dia masih bernapas." },
+    { OP_SAY, DOUG, FACE_DOUG_CALM, 0, "Tak ada tanda pengenal. Hanya liontin aneh di lehernya." },
+    { OP_SAY, KAI, FACE_KAI_CALM, 0, "Dari mana dia datang, ya? Lautnya tenang sekali pagi ini." },
+    { OP_SAY, DOUG, FACE_DOUG_CALM, 0, "Biar kubawa dia ke penginapan. Kai, bantu aku." },
+    { OP_FADE, 0, 255, 20, NULL },
     { OP_HIDE, CLAIRE, 0, 0, NULL },
-    { OP_WALK, DUKE, 500, -3400, NULL },
-    { OP_HIDE, DUKE, 0, 0, NULL },
+    { OP_HIDE, DOUG, 0, 0, NULL },
+    { OP_HIDE, KAI, 0, 0, NULL },
     { OP_WAIT, 0, 30, 0, NULL },
+    { OP_FADE, 0, 0, 25, NULL },
     { OP_SAY, 0, FACE_MC, 0, "Siapa gadis itu...? Dan dari mana dia datang?" },
     { OP_FLAG, 0, (int)FLAG_CLAIRE_ARRIVED, 0, NULL },
     { OP_END, 0, 0, 0, NULL },
@@ -107,7 +122,7 @@ void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *pla
     s->active = true; s->scene = scene;
     for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
     s->look = player->facing & 3u;
-    s->actor_id[CLAIRE] = 37; s->actor_id[KAI] = 25; s->actor_id[DUKE] = 21;
+    s->actor_id[CLAIRE] = 37; s->actor_id[KAI] = 25; s->actor_id[DOUG] = 6;
 }
 static const Step *step(const HmbtnStory *s) { return &claire_arrival[s->pc]; }
 const char *hmbtn_story_pending_text(const HmbtnStory *s)
@@ -116,32 +131,47 @@ int hmbtn_story_pending_face(const HmbtnStory *s) { return step(s)->a; }
 void hmbtn_story_message_opened(HmbtnStory *s) { s->say_open = true; }
 void hmbtn_story_message_closed(HmbtnStory *s) { s->say_open = false; s->say_pending = false; ++s->pc; s->timer = 0; }
 
-static void place(HmbtnStory *s, HmbtnIntroActor *a, int f, int side)
+static void place(const HmbtnStory *s, int32_t pos[3], int f, int side)
 {
     const int fx = heading[s->look][0], fz = heading[s->look][1];
     const int sx = heading[(s->look + 1) & 3][0], sz = heading[(s->look + 1) & 3][1];
-    a->position[0] = s->anchor[0] + fx * f + sx * side;
-    a->position[1] = s->anchor[1];
-    a->position[2] = s->anchor[2] + fz * f + sz * side;
+    pos[0] = s->anchor[0] + fx * f + sx * side;
+    pos[1] = s->anchor[1];
+    pos[2] = s->anchor[2] + fz * f + sz * side;
 }
 static unsigned face_toward(int dx, int dz)
 {
     if ((dx < 0 ? -dx : dx) > (dz < 0 ? -dz : dz)) return dx < 0 ? 1u : 3u;
     return dz < 0 ? 0u : 2u;
 }
+static void idle(HmbtnIntroActor *a) { a->sprite = (HmbtnAnimationPlayer){0, (uint16_t)a->facing, 0}; }
+
+/* Move one actor toward its goal along one axis at a time; true when it arrived. */
+static bool move_actor(HmbtnStory *s, unsigned i)
+{
+    HmbtnIntroActor *a = &s->actor[i];
+    const int dx = s->goal[i][0] - a->position[0], dz = s->goal[i][1] - a->position[2];
+    const int adx = dx < 0 ? -dx : dx, adz = dz < 0 ? -dz : dz;
+    if (adx <= SPEED && adz <= SPEED) {
+        a->position[0] = s->goal[i][0]; a->position[2] = s->goal[i][1];
+        memset(a->velocity, 0, sizeof(a->velocity)); idle(a);
+        return true;
+    }
+    a->facing = face_toward(adx > SPEED ? dx : 0, adx > SPEED ? 0 : dz);
+    a->velocity[0] = adx > SPEED ? (dx < 0 ? -SPEED : SPEED) : 0;
+    a->velocity[2] = (!a->velocity[0] && adz > SPEED) ? (dz < 0 ? -SPEED : SPEED) : 0;
+    a->position[0] += a->velocity[0]; a->position[2] += a->velocity[2];
+    a->sprite = (HmbtnAnimationPlayer){(uint16_t)(1 + a->facing), (uint16_t)((s->timer / 3) & 7u), 0};
+    return false;
+}
+
 bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_flag)
 {
     *set_flag = -1;
     if (!s->active) return false;
     ++s->timer;
-    /* walking frames for anyone moving */
-    for (unsigned i = 0; i < HMBTN_STORY_ACTORS; ++i) {
-        HmbtnIntroActor *a = &s->actor[i];
-        if (a->velocity[0] || a->velocity[2]) {
-            a->position[0] += a->velocity[0]; a->position[2] += a->velocity[2];
-            a->sprite = (HmbtnAnimationPlayer){(uint16_t)(1 + a->facing), (uint16_t)((s->timer / 3) & 7u), 0};
-        }
-    }
+    for (unsigned i = 0; i < HMBTN_STORY_ACTORS; ++i)
+        if (s->has_goal[i] && move_actor(s, i)) s->has_goal[i] = false;
     const Step *c = step(s);
     switch (c->op) {
     case OP_SAY: s->say_pending = true; break;
@@ -161,33 +191,38 @@ bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_fla
     case OP_WAIT: if (s->timer >= (unsigned)c->a) { ++s->pc; s->timer = 0; } break;
     case OP_PLACE: {
         HmbtnIntroActor *a = &s->actor[c->actor];
-        memset(a->velocity, 0, sizeof(a->velocity)); place(s, a, c->a, c->b);
+        memset(a->velocity, 0, sizeof(a->velocity)); s->has_goal[c->actor] = false;
+        place(s, a->position, c->a, c->b);
         a->visible = true; a->marker = 1;
-        if (c->actor != CLAIRE) { /* newcomers face the spot they walk to */ a->facing = (s->look + (c->b > 0 ? 3u : 1u)) & 3u; }
-        a->sprite = (HmbtnAnimationPlayer){0, (uint16_t)a->facing, 0}; ++s->pc; s->timer = 0; break;
+        a->facing = c->actor == CLAIRE ? (s->look + 2u) & 3u : (s->look + 1u) & 3u;
+        idle(a); ++s->pc; s->timer = 0; break;
     }
-    case OP_FACE: {
-        HmbtnIntroActor *a = &s->actor[c->actor];
-        a->facing = (s->look + 2u) & 3u; a->sprite = (HmbtnAnimationPlayer){0, (uint16_t)a->facing, 0}; ++s->pc; break;
+    case OP_POSE: { HmbtnIntroActor *a = &s->actor[c->actor]; a->sprite = (HmbtnAnimationPlayer){(uint16_t)c->a, 0, 0}; ++s->pc; break; }
+    case OP_TURNTO: {
+        HmbtnIntroActor *a = &s->actor[c->actor]; int32_t goal[3];
+        place(s, goal, c->a, c->b);
+        a->facing = face_toward(goal[0] - a->position[0], goal[2] - a->position[2]); idle(a); ++s->pc; break;
     }
-    case OP_WALK: {
-        HmbtnIntroActor *a = &s->actor[c->actor];
-        HmbtnIntroActor goal = *a; place(s, &goal, c->a, c->b);
-        const int dx = goal.position[0] - a->position[0], dz = goal.position[2] - a->position[2];
-        const int adx = dx < 0 ? -dx : dx, adz = dz < 0 ? -dz : dz;
-        if (adx <= SPEED && adz <= SPEED) { /* arrived */
-            a->position[0] = goal.position[0]; a->position[2] = goal.position[2];
-            memset(a->velocity, 0, sizeof(a->velocity));
-            a->sprite = (HmbtnAnimationPlayer){0, (uint16_t)a->facing, 0}; ++s->pc; s->timer = 0; break;
-        }
-        a->facing = face_toward(dx, dz);
-        a->velocity[0] = adx > SPEED ? (dx < 0 ? -SPEED : SPEED) : 0;
-        a->velocity[2] = (!a->velocity[0] && adz > SPEED) ? (dz < 0 ? -SPEED : SPEED) : 0;
+    case OP_GO: {
+        int32_t goal[3]; place(s, goal, c->a, c->b);
+        s->goal[c->actor][0] = goal[0]; s->goal[c->actor][1] = goal[2]; s->has_goal[c->actor] = true; ++s->pc; break;
+    }
+    case OP_ARRIVE: {
+        bool moving = false;
+        for (unsigned i = 0; i < HMBTN_STORY_ACTORS; ++i) moving = moving || s->has_goal[i];
+        if (!moving) { ++s->pc; s->timer = 0; }
         break;
     }
-    case OP_HIDE: s->actor[c->actor].visible = false; memset(s->actor[c->actor].velocity, 0, sizeof(s->actor[c->actor].velocity)); ++s->pc; s->timer = 0; break;
+    case OP_FADE: {
+        if (s->timer == 1) s->fade_from = s->fade;
+        const unsigned total = c->b ? (unsigned)c->b : 1u;
+        if (s->timer >= total) { s->fade = (unsigned)c->a; ++s->pc; s->timer = 0; }
+        else s->fade = (unsigned)((int)s->fade_from + ((c->a - (int)s->fade_from) * (int)s->timer) / (int)total);
+        break;
+    }
+    case OP_HIDE: s->actor[c->actor].visible = false; s->has_goal[c->actor] = false; ++s->pc; s->timer = 0; break;
     case OP_FLAG: *set_flag = c->a; ++s->pc; break;
-    case OP_END: s->active = false; return true;
+    case OP_END: s->active = false; s->fade = 0; return true;
     }
     return false;
 }
