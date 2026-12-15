@@ -144,6 +144,8 @@ static bool load_character(const char *folder,const char *name)
                 if(!scale_image(&c->anim_source[a][f],c->height[v],factor,&c->anim_image[v][a][f])) { ok=false;break; }
         }
         if(!ok) { free_character(c);return false; }
+        if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
+            c->anim_image[0][a][f].hd=&c->anim_image[c->variant_count-1][a][f];
         for(int a=0;a<5;++a) for(int f=0;f<8;++f) { SDL_free(c->anim_source[a][f].rgba);c->anim_source[a][f].rgba=NULL; }
         ++character_count;
         return true;
@@ -155,6 +157,8 @@ static bool load_character(const char *folder,const char *name)
             if(!scale_image(&c->source[d][p],c->height[v],factor,&c->image[v][d][p])) { ok=false;break; }
     }
     if(!ok) { free_character(c);return false; }
+    if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p)
+        c->image[0][d][p].hd=&c->image[c->variant_count-1][d][p];
     for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p) { SDL_free(c->source[d][p].rgba);c->source[d][p].rgba=NULL; }
     ++character_count;
     return true;

@@ -66,7 +66,7 @@ foreach(label money_title gold_unit units fodder chicken_feed fish_food buy_chic
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/feed_shop_labels.inc" "${shop_labels}")
 add_library(hmbtn_port_core STATIC game/horse.c game/dog.c game/kappa.c game/goddess.c game/hot_spring.c game/apiary.c game/pond.c game/basket.c game/tv_shopping.c game/tool_upgrade.c game/makers.c game/mine.c game/livestock.c game/game_state.c game/cooking.c game/construction.c game/weather.c game/weather_effects.c game/save.c game/update_clock.c game/runtime.c game/story.c game/inventory.c game/economy.c game/services.c game/session.c game/daily.c game/exploration.c core/psx_data.c core/psx_random.c graphics/asset_decode.c graphics/scene_slots.c graphics/window_frame.c
-    graphics/model_decode.c graphics/model_render.c graphics/custom_draw.c graphics/scene_decode.c game/title_flow.c game/new_game.c
+    graphics/model_decode.c graphics/model_render.c graphics/custom_draw.c graphics/hd_layer.c graphics/scene_decode.c game/title_flow.c game/new_game.c
     game/event_script.c game/event_variables.c game/event_item.c game/farm_visit.c game/fishing.c game/item_reaction.c game/farm_intro.c game/ground.c game/house_control.c game/house_interaction.c
     game/house_sleep.c game/house_lumber.c game/farm_field.c game/farm_action.c game/field_effects.c game/farm_menu.c game/farm_carry.c game/farm_feed.c game/farm_gather.c game/poultry.c game/poultry_carry.c game/feed_shop.c game/event_days.c game/farm_clock.c game/farm_shipping.c game/world_map.c game/area_doors.c game/village.c game/village_talk.c audio/psx_audio.c audio/xa_decode.c)
 target_include_directories(hmbtn_port_core PUBLIC core graphics game input audio)
@@ -1066,3 +1066,6 @@ endif()
 add_executable(hmbtn_story_test tests/story_test.c)
 target_link_libraries(hmbtn_story_test PRIVATE hmbtn_port_core)
 add_test(NAME native_story COMMAND hmbtn_story_test)
+add_executable(hmbtn_hd_layer_test tests/hd_layer_test.c)
+target_link_libraries(hmbtn_hd_layer_test PRIVATE hmbtn_port_core)
+add_test(NAME native_hd_layer COMMAND hmbtn_hd_layer_test)

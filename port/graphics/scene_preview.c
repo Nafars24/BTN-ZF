@@ -31,6 +31,7 @@
 #include "farm_clock.h"
 #include "world_map.h"
 #include "village_art.h"
+#include "hd_layer.h"
 #include "village_talk.h"
 #include "house_control.h"
 #include "farm_action.h"
@@ -68,7 +69,9 @@ struct HmbtnScenePreview {
     HmbtnSceneSlots image_slots;
     HmbtnSceneData scene;
     HmbtnModelRenderer *geometry;
-    SDL_Texture *texture;
+    SDL_Texture *texture,*texture_hd;
+    uint8_t *hd_pixels;
+    bool hd_active;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -163,7 +166,7 @@ void hmbtn_scene_preview_destroy(HmbtnScenePreview *s)
     hmbtn_estate_art_close(&s->estate_art);hmbtn_poultry_art_close(&s->poultry_art);hmbtn_dog_art_close(&s->dog_art);hmbtn_horse_art_close(&s->horse_art);hmbtn_livestock_art_close(&s->livestock_art);
     hmbtn_village_art_close(&s->village_art);free(s->schedule_block);
     free(s->feed_block);free(s->feed_atlas);
-    SDL_DestroyTexture(s->texture);
+    SDL_DestroyTexture(s->texture);SDL_DestroyTexture(s->texture_hd);free(s->hd_pixels);
     hmbtn_model_renderer_destroy(s->geometry);
     hmbtn_xa_stream_close(&s->xa);
     hmbtn_title_audio_close(&s->audio);
@@ -1408,11 +1411,26 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
         const unsigned cooking_shade=hmbtn_house_kitchen_shade(&s->session->house);
         if(cooking_shade) for(size_t i=0;i<FRAME_BYTES;++i) if(i%4!=3)
             s->pixels[i]=(uint8_t)(s->pixels[i]>cooking_shade ? s->pixels[i]-cooking_shade : 0);
-        if (!SDL_UpdateTexture(s->texture,NULL,s->pixels,320*4)) goto sdl_error;
+        unsigned hd_count=0;
+        const HmbtnHdMark *hd_marks=hmbtn_model_renderer_marks(s->geometry,&hd_count);
+        s->hd_active=false;
+        if(hd_count && hd_marks && !(s->opening && s->session->intro.cell_actor)) {
+            if(!s->hd_pixels) s->hd_pixels=malloc((size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT*4);
+            if(!s->texture_hd && s->hd_pixels) {
+                s->texture_hd=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,HMBTN_HD_WIDTH,HMBTN_HD_HEIGHT);
+                if(s->texture_hd) (void)SDL_SetTextureScaleMode(s->texture_hd,SDL_SCALEMODE_LINEAR);
+            }
+            if(s->hd_pixels && s->texture_hd) {
+                hmbtn_hd_compose(s->pixels,hd_marks,hd_count,s->hd_pixels);
+                if(!SDL_UpdateTexture(s->texture_hd,NULL,s->hd_pixels,HMBTN_HD_WIDTH*4)) goto sdl_error;
+                s->hd_active=true;
+            }
+        }
+        if (!s->hd_active && !SDL_UpdateTexture(s->texture,NULL,s->pixels,320*4)) goto sdl_error;
         s->dirty = false;
     }
     if (!SDL_SetRenderDrawColor(renderer,0,0,0,255) || !SDL_RenderClear(renderer)
-            || !SDL_RenderTexture(renderer,s->texture,NULL,NULL)) goto sdl_error;
+            || !SDL_RenderTexture(renderer,s->hd_active ? s->texture_hd : s->texture,NULL,NULL)) goto sdl_error;
     return true;
 sdl_error:
     snprintf(error,error_size,"Cannot present scene preview: %s",SDL_GetError()); return false;

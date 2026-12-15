@@ -13,7 +13,9 @@ typedef struct DrawPolygon {
     ScreenVertex vertex[4];
     uint32_t order, bucket;
 } DrawPolygon;
-struct HmbtnModelRenderer { DrawPolygon *polygons; uint32_t capacity; };
+struct HmbtnModelRenderer { DrawPolygon *polygons; uint32_t capacity; HmbtnHdMark marks[HMBTN_HD_MARKS]; unsigned mark_count; };
+const HmbtnHdMark *hmbtn_model_renderer_marks(const HmbtnModelRenderer *r,unsigned *count)
+{ if(count) *count=r ? r->mark_count : 0; return r ? r->marks : NULL; }
 
 HmbtnModelRenderer *hmbtn_model_renderer_create(uint32_t capacity)
 {
@@ -215,10 +217,13 @@ bool hmbtn_model_render(HmbtnModelRenderer *r, const HmbtnModel *m,
     return hmbtn_model_render_sprites(r,m,atlas,camera,NULL,0,rgba,rgba_size,drawn,error,error_size);
 }
 
-static bool draw_actor(const HmbtnWorldSprite *s,const ScreenVertex *screen,unsigned index,
+static bool draw_actor(HmbtnModelRenderer *r,const HmbtnWorldSprite *s,const ScreenVertex *screen,unsigned index,
     const HmbtnWorldAttachment *attachments,unsigned count,uint8_t *rgba,size_t bytes,char *error,size_t size)
 {
-    if(s->custom) hmbtn_custom_image_draw(s->custom,screen->x,screen->y,rgba,320,240);
+    if(s->custom && s->custom->hd && r->mark_count<HMBTN_HD_MARKS) {
+        hmbtn_custom_image_draw_marked(s->custom,screen->x,screen->y,rgba,320,240);
+        r->marks[r->mark_count++]=(HmbtnHdMark){s->custom,screen->x,screen->y};
+    } else if(s->custom) hmbtn_custom_image_draw(s->custom,screen->x,screen->y,rgba,320,240);
     else if(!hmbtn_animation_draw_scaled(s->animation,s->atlas,&s->player,screen->x,screen->y,s->scale ? s->scale : 4096,
             rgba,320,240,bytes,error,size)) return false;
     for(unsigned i=0;i<count;++i) if(attachments[i].sprite==index) {
@@ -248,6 +253,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
 {
     ViewMatrix view;
     if (drawn) *drawn = 0;
+    if (r) r->mark_count = 0;
     if (!r || !instances || !instance_count || instance_count > 32 || !atlas
             || !rgba || rgba_size < 320*240*4 || sprite_count > 512
             || (sprite_count && !sprites) || (attachment_count && !attachments)
@@ -344,7 +350,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
         const DrawPolygon *p = &r->polygons[i];
         while (next_actor < actors && actor[next_actor].bucket >= p->bucket) {
             const HmbtnWorldSprite *s = actor[next_actor].sprite;
-            if (!draw_actor(s,&actor[next_actor].screen,actor[next_actor].index,
+            if (!draw_actor(r,s,&actor[next_actor].screen,actor[next_actor].index,
                     attachments,attachment_count,rgba,rgba_size,error,error_size)) return false;
             ++next_actor;
         }
@@ -356,7 +362,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
     }
     while (next_actor < actors) {
         const HmbtnWorldSprite *s = actor[next_actor].sprite;
-        if (!draw_actor(s,&actor[next_actor].screen,actor[next_actor].index,
+        if (!draw_actor(r,s,&actor[next_actor].screen,actor[next_actor].index,
                 attachments,attachment_count,rgba,rgba_size,error,error_size)) return false;
         ++next_actor;
     }
