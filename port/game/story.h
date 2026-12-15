@@ -18,6 +18,8 @@ typedef struct HmbtnStory {
     bool walking;              /* The player is being walked by synthetic input (real exploration). */
     int32_t last[3];
     unsigned still;
+    bool claire_known;         /* Claire was placed from the remembered shore spot before the walk. */
+    int32_t start[3];
     int32_t goal[HMBTN_STORY_ACTORS][2];
     bool has_goal[HMBTN_STORY_ACTORS];
     unsigned fade, fade_from;  /* 0 = clear, 255 = black; drawn over the frame */
@@ -35,6 +37,8 @@ enum { HMBTN_STORY_NONE = 0, HMBTN_STORY_CLAIRE_ARRIVAL = 1 };
  * otherwise the original face bank (A_FILE/01_face.bin index) shown above the box. */
 bool hmbtn_story_encode(const char *text, int face_bank, uint8_t record[HMBTN_STORY_TEXT_RECORD]);
 
+/* Folder where the shore spot is remembered between runs (a few numbers in a text file). */
+void hmbtn_story_set_cache_dir(const char *dir);
 /* Debug (--story-test): Claire's arrival starts on any day, every time the beach is entered. */
 extern bool hmbtn_story_debug_always;
 /* True when the Claire arrival should start now (beach, summer 13, once). */

@@ -5,6 +5,7 @@
 #define HMBTN_BUILD_SHORT_N(x) #x
 
 #include "app.h"
+#include "story.h"
 #include "diagnostic_screen.h"
 #include "sdl_host.h"
 #include "window_input.h"
@@ -114,6 +115,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             }
         }
         hmbtn_custom_sprites_load(data_root);
+        { char *pref=SDL_GetPrefPath("btnreborn","BackToNatureReborn");if(pref) { hmbtn_story_set_cache_dir(pref);SDL_free(pref); } }
         save_path=options->save_path ? SDL_strdup(options->save_path) : hmbtn_save_default_path();
         if(!save_path) { SDL_free(data_root);hmbtn_host_close(&host);return 1; }
         if (data_root) {

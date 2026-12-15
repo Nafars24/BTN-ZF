@@ -53,13 +53,13 @@ bool hmbtn_story_encode(const char *text, int face_bank, uint8_t record[HMBTN_ST
 
 /* ---- scene script ---- */
 typedef enum { OP_SAY, OP_AUTOWALK, OP_WAIT, OP_PLACE, OP_POSE, OP_TURNTO, OP_GO, OP_ARRIVE, OP_FADE,
-    OP_HIDE, OP_FLAG, OP_END } Op;
+    OP_HIDE, OP_FLAG, OP_END, OP_CLAIRE_EARLY, OP_CLAIRE_LATE } Op;
 /* Coordinates are relative to the anchor (the player's place when the walk to the shore
  * ended): f = units along the player's facing (toward the sea, away from the stairs),
  * s = units to the side (positive = toward the bottom-left of the screen). */
 typedef struct { Op op; unsigned actor; int a, b; const char *text; } Step;
 enum { CLAIRE = 0, KAI = 1, DOUG = 2 };
-enum { SPEED = 24, POSE_LYING = 5, WALK_REACH = 2600 };
+enum { SPEED = 24, POSE_LYING = 5 };
 #define FLAG_CLAIRE_ARRIVED 1185u /* HMBTN_ORIGINAL_VILLAGE_FLAGS + 1: custom flag, saved with the village */
 
 /* Original face banks (A_FILE/01_face.bin index), -1 = no portrait. */
@@ -69,9 +69,9 @@ enum { NOFACE = -1, FACE_MC = NOFACE,
 /* Where people come from: the stairs lie behind the player (-f); Kai's beach house is up
  * the screen, toward back-right/back-left (f -2400, s -2400). */
 static const Step claire_arrival[] = {
-    { OP_PLACE, CLAIRE, 500, 0, NULL },   /* she is already there while the player is still on the stairs */
-    { OP_POSE, CLAIRE, POSE_LYING, 0, NULL },
+    { OP_CLAIRE_EARLY, 0, 0, 0, NULL },   /* on repeat runs she is already on the shore while the player is on the stairs */
     { OP_AUTOWALK, 0, 0, 0, NULL },       /* walk down the stairs to the shore, camera follows */
+    { OP_CLAIRE_LATE, 0, 0, 0, NULL },    /* first run on this machine: placed where the walk ended */
     { OP_WAIT, 0, 40, 0, NULL },
     { OP_SAY, 0, FACE_MC, 0, "Ada seseorang... terbaring di atas pasir!" },
     { OP_SAY, 0, FACE_MC, 0, "Hei... kau bisa dengar aku?\n...Dia tidak menjawab. Napasnya lemah sekali." },
@@ -110,6 +110,24 @@ static const Step claire_arrival[] = {
 };
 static const int heading[4][2] = {{0,-1},{-1,0},{0,1},{1,0}};
 
+static char cache_dir[512];
+void hmbtn_story_set_cache_dir(const char *dir) { snprintf(cache_dir, sizeof(cache_dir), "%s", dir ? dir : ""); }
+static bool cache_path(char *out, size_t n) { if (!cache_dir[0]) return false; snprintf(out, n, "%sclaire_shore.txt", cache_dir); return true; }
+/* start x z end x y z; valid when the start matches this run's start. */
+static bool cache_read(const int32_t start[3], int32_t end[3])
+{
+    char path[640]; if (!cache_path(path, sizeof(path))) return false;
+    FILE *f = fopen(path, "r"); if (!f) return false;
+    int sx, sz, ex, ey, ez; const int n = fscanf(f, "%d %d %d %d %d", &sx, &sz, &ex, &ey, &ez); fclose(f);
+    if (n != 5 || (sx - start[0]) > 100 || (sx - start[0]) < -100 || (sz - start[2]) > 100 || (sz - start[2]) < -100) return false;
+    end[0] = ex; end[1] = ey; end[2] = ez; return true;
+}
+static void cache_write(const HmbtnStory *s, const int32_t end[3])
+{
+    char path[640]; if (!cache_path(path, sizeof(path))) return;
+    FILE *f = fopen(path, "w"); if (!f) return;
+    fprintf(f, "%d %d %d %d %d\n", s->start[0], s->start[2], end[0], end[1], end[2]); fclose(f);
+}
 bool hmbtn_story_debug_always=false;
 bool hmbtn_story_claire_due(const bool *flags, unsigned area, unsigned season, unsigned day)
 {
@@ -120,13 +138,17 @@ void hmbtn_story_begin(HmbtnStory *s, unsigned scene, const HmbtnIntroActor *pla
 {
     memset(s, 0, sizeof(*s));
     s->active = true; s->scene = scene;
-    /* The walk heads +x (pad right) from the top of the stairs; Claire lies WALK_REACH ahead
-     * of the start and everyone else is placed relative to her (f = 500 is her spot). */
+    /* The walk heads +x (pad right) from the top of the stairs. Everybody is placed relative to
+     * the anchor, the spot where the walk ends; Claire lies 500 units ahead of it. */
     s->look = 3;
-    for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
-    s->anchor[0] += WALK_REACH - 500;
-    for (int i = 0; i < 3; ++i) s->last[i] = player->position[i];
+    for (int i = 0; i < 3; ++i) s->anchor[i] = s->start[i] = s->last[i] = player->position[i];
     printf("Story: start at x=%d y=%d z=%d\n", player->position[0], player->position[1], player->position[2]);
+    int32_t c[5];
+    if (cache_read(player->position, c)) {
+        s->claire_known = true;
+        s->anchor[0] = c[0]; s->anchor[1] = c[1]; s->anchor[2] = c[2];
+        printf("Story: remembered shore spot x=%d y=%d z=%d\n", c[0], c[1], c[2]);
+    }
     s->actor_id[CLAIRE] = 37; s->actor_id[KAI] = 25; s->actor_id[DOUG] = 6;
 }
 static const Step *step(const HmbtnStory *s) { return &claire_arrival[s->pc]; }
@@ -185,13 +207,30 @@ bool hmbtn_story_tick(HmbtnStory *s, const HmbtnIntroActor *player, int *set_fla
         s->walking = true;
         if (s->timer > 1 && (dx < 0 ? -dx : dx) + (dz < 0 ? -dz : dz) < 2) ++s->still; else s->still = 0;
         for (int i = 0; i < 3; ++i) s->last[i] = player->position[i];
-        if ((s->timer > 30 && s->still >= 10) || s->timer > 450 || player->position[0] >= s->anchor[0]) {
+        const bool arrived = s->claire_known && player->position[0] >= s->anchor[0];
+        if ((s->timer > 30 && s->still >= 10) || s->timer > 450 || arrived) {
             s->walking = false;
+            if (!s->claire_known) for (int i = 0; i < 3; ++i) s->anchor[i] = player->position[i];
+            if (!arrived || !s->claire_known) cache_write(s, s->anchor);
             printf("Story: walk ended at x=%d y=%d z=%d after %u ticks\n", player->position[0], player->position[1], player->position[2], s->timer);
             ++s->pc; s->timer = 0;
         }
         break;
     }
+    case OP_CLAIRE_EARLY:
+        if (s->claire_known) {
+            HmbtnIntroActor *a = &s->actor[CLAIRE];
+            place(s, a->position, 500, 0); a->visible = true; a->marker = 1; a->facing = (s->look + 2u) & 3u;
+            a->sprite = (HmbtnAnimationPlayer){POSE_LYING, 0, 0};
+        }
+        ++s->pc; s->timer = 0; break;
+    case OP_CLAIRE_LATE:
+        if (!s->claire_known) {
+            HmbtnIntroActor *a = &s->actor[CLAIRE];
+            place(s, a->position, 500, 0); a->visible = true; a->marker = 1; a->facing = (s->look + 2u) & 3u;
+            a->sprite = (HmbtnAnimationPlayer){POSE_LYING, 0, 0};
+        }
+        ++s->pc; s->timer = 0; break;
     case OP_WAIT: if (s->timer >= (unsigned)c->a) { ++s->pc; s->timer = 0; } break;
     case OP_PLACE: {
         HmbtnIntroActor *a = &s->actor[c->actor];
