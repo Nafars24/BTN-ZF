@@ -80,6 +80,26 @@ static bool scale_image(const Source *src,unsigned scaled_height,double factor,H
     return true;
 }
 
+/* Art is often exported with empty rows under the feet; the feet are where the lowest opaque
+ * pixel of the whole set is, so every frame of a variant shares that anchor. */
+static void fit_feet(HmbtnCustomImage **images,unsigned count)
+{
+    int pad=1<<20;
+    for(unsigned i=0;i<count;++i) {
+        const HmbtnCustomImage *im=images[i];
+        if(!im->rgba) continue;
+        int p=im->height;
+        for(int y=im->height-1;y>=0;--y) {
+            bool any=false;
+            for(int x=0;x<im->width && !any;++x) any=im->rgba[((size_t)y*im->width+x)*4+3]>40;
+            if(any) { p=im->height-1-y;break; }
+        }
+        if(p<pad) pad=p;
+    }
+    if(pad==(1<<20)) return;
+    for(unsigned i=0;i<count;++i) images[i]->anchor_y=images[i]->height-pad;
+}
+
 static void free_character(Character *c)
 {
     for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p) {
@@ -144,6 +164,11 @@ static bool load_character(const char *folder,const char *name)
                 if(!scale_image(&c->anim_source[a][f],c->height[v],factor,&c->anim_image[v][a][f])) { ok=false;break; }
         }
         if(!ok) { free_character(c);return false; }
+        for(unsigned v=0;v<c->variant_count;++v) {
+            HmbtnCustomImage *list[5*8];unsigned n=0;
+            for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f) list[n++]=&c->anim_image[v][a][f];
+            fit_feet(list,n);
+        }
         if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int a=0;a<5;++a) for(unsigned f=0;f<c->anim_frames[a];++f)
             c->anim_image[0][a][f].hd=&c->anim_image[c->variant_count-1][a][f];
         for(int a=0;a<5;++a) for(int f=0;f<8;++f) { SDL_free(c->anim_source[a][f].rgba);c->anim_source[a][f].rgba=NULL; }
@@ -157,6 +182,11 @@ static bool load_character(const char *folder,const char *name)
             if(!scale_image(&c->source[d][p],c->height[v],factor,&c->image[v][d][p])) { ok=false;break; }
     }
     if(!ok) { free_character(c);return false; }
+    for(unsigned v=0;v<c->variant_count;++v) {
+        HmbtnCustomImage *list[DIRECTIONS*PHASES];unsigned n=0;
+        for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p) list[n++]=&c->image[v][d][p];
+        fit_feet(list,n);
+    }
     if(c->variant_count>1 && c->height[c->variant_count-1]>=2*c->height[0]) for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p)
         c->image[0][d][p].hd=&c->image[c->variant_count-1][d][p];
     for(int d=0;d<DIRECTIONS;++d) for(int p=0;p<PHASES;++p) { SDL_free(c->source[d][p].rgba);c->source[d][p].rgba=NULL; }
@@ -200,13 +230,17 @@ unsigned hmbtn_custom_sprites_load(const char *extra_root)
 const HmbtnCustomImage *hmbtn_custom_sprite(unsigned villager,unsigned facing,unsigned animation,unsigned frame)
 {
     if(!mode) return NULL;
+    /* The animation itself says where the actor looks: idle keeps the facing in its frame,
+     * walking animation N is facing N-1. Event scripts do not always update the facing field. */
+    if(animation==0) facing=frame&3;
+    else if(animation<=4) facing=animation-1;
     for(unsigned i=0;i<character_count;++i) {
         const Character *c=&characters[i];
         if(c->villager!=villager) continue;
         const unsigned v=mode-1<c->variant_count ? mode-1 : c->variant_count-1;
         if(c->strips) {
             if(animation>4) return NULL; /* Other poses keep the original art. */
-            const unsigned f=animation ? frame%c->anim_frames[animation] : facing&3;
+            const unsigned f=animation ? frame%c->anim_frames[animation] : facing;
             return &c->anim_image[v][animation][f];
         }
         const unsigned phase=animation ? 1+((frame/2)&1)*2 : 0;
