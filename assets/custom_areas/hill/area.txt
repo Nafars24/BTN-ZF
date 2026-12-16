@@ -5,7 +5,7 @@ backdrop day day.png
 backdrop dusk dusk.png
 backdrop night night.png
 mask mask.png
-spawn 480 640
+spawn 480 620
 speed 2
 # area_asal x z radius  (titik F7 di ujung jalan bukit)
 entrance 32 886 -5927 700
