@@ -1,3 +1,4 @@
+#define _CRT_SECURE_NO_WARNINGS 1
 #include "custom_area.h"
 #include "../input/pad_buttons.h"
 #include <stdlib.h>
