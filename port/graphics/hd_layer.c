@@ -28,7 +28,7 @@ static double measure(const uint8_t *frame,const HmbtnHdMark *m,double ratio[3])
     return total;
 }
 
-void hmbtn_hd_compose(const uint8_t *frame,const HmbtnHdMark *marks,unsigned count,uint8_t *out)
+void hmbtn_hd_compose_base(const uint8_t *frame,const HmbtnHdMark *marks,unsigned count,const uint8_t *base,uint8_t *out)
 {
     const int S=HMBTN_HD_SCALE;
     for(int y=0;y<HMBTN_HD_HEIGHT;++y) {
@@ -36,6 +36,7 @@ void hmbtn_hd_compose(const uint8_t *frame,const HmbtnHdMark *marks,unsigned cou
         uint8_t *dst=out+(size_t)y*HMBTN_HD_WIDTH*4;
         for(int x=0;x<HMBTN_HD_WIDTH;++x) {
             const uint8_t *s=row+(size_t)(x/S)*4;
+            if(base && !s[3]) s=base+((size_t)y*HMBTN_HD_WIDTH+x)*4; /* untouched frame pixel: show the HD backdrop */
             dst[x*4]=s[0];dst[x*4+1]=s[1];dst[x*4+2]=s[2];dst[x*4+3]=255;
         }
     }
@@ -71,3 +72,6 @@ void hmbtn_hd_compose(const uint8_t *frame,const HmbtnHdMark *marks,unsigned cou
         }
     }
 }
+
+void hmbtn_hd_compose(const uint8_t *frame,const HmbtnHdMark *marks,unsigned count,uint8_t *out)
+{ hmbtn_hd_compose_base(frame,marks,count,NULL,out); }

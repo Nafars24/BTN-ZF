@@ -1,0 +1,117 @@
+#include "custom_area.h"
+#include "../input/pad_buttons.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+static void copy(char *dst,size_t size,const char *src) { snprintf(dst,size,"%s",src); }
+
+bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
+{
+    if(!text || !a) return false;
+    memset(a,0,sizeof(*a));
+    a->speed=2;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
+    static const char *times[HMBTN_AREA_TIMES]={"dawn","day","dusk","night"};
+    char line[256];const char *p=text;
+    while(*p) {
+        size_t n=0;while(p[n] && p[n]!='\n' && n<sizeof(line)-1) ++n;
+        memcpy(line,p,n);line[n]=0;
+        p+=n;while(*p && *p!='\n') ++p;
+        if(*p=='\n') ++p;
+        if(line[0]=='#' || !line[0]) continue;
+        char key[32],arg[96],name2[32];int v[4];
+        if(sscanf(line,"%31s %95s",key,arg)<2) continue;
+        if(!strcmp(key,"name")) copy(a->name,sizeof(a->name),arg);
+        else if(!strcmp(key,"backdrop") && sscanf(line,"%*s %31s %95s",name2,arg)==2) {
+            for(int i=0;i<HMBTN_AREA_TIMES;++i) if(!strcmp(name2,times[i])) copy(a->file[i],sizeof(a->file[i]),arg);
+        }
+        else if(!strcmp(key,"mask")) copy(a->mask_file,sizeof(a->mask_file),arg);
+        else if(!strcmp(key,"foreground")) copy(a->foreground_file,sizeof(a->foreground_file),arg);
+        else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
+        else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
+        else if(!strcmp(key,"entrance") && sscanf(line,"%*s %d %d %d %d",&v[0],&v[1],&v[2],&v[3])==4) {
+            a->entrance_area=v[0];a->entrance_x=v[1];a->entrance_z=v[2];a->entrance_radius=v[3];
+        }
+        else if(!strcmp(key,"return") && sscanf(line,"%*s %d %d %d",&v[0],&v[1],&v[2])==3) {
+            a->return_x=v[0];a->return_z=v[1];a->return_facing=v[2]&3;
+        }
+    }
+    return a->name[0] && a->file[HMBTN_AREA_DAY][0] && a->mask_file[0];
+}
+
+void hmbtn_custom_area_free(HmbtnCustomArea *a)
+{
+    if(!a) return;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) free(a->rgba[i]);
+    free(a->foreground);free(a->mask);
+    memset(a,0,sizeof(*a));
+}
+
+bool hmbtn_custom_area_step(const HmbtnCustomArea *a,int *x,int *y,uint32_t held,unsigned *facing,bool *exit)
+{
+    int dx=0,dy=0;
+    /* Same pad directions as the original isometric walk: right = +x, down = -z, left = -x, up = +z. */
+    if(held&HMBTN_PAD_RIGHT) { dx+=2;dy+=1;if(facing) *facing=3; }
+    if(held&HMBTN_PAD_DOWN) { dx-=2;dy+=1;if(facing) *facing=0; }
+    if(held&HMBTN_PAD_LEFT) { dx-=2;dy-=1;if(facing) *facing=1; }
+    if(held&HMBTN_PAD_UP) { dx+=2;dy-=1;if(facing) *facing=2; }
+    if(exit) *exit=false;
+    if(!dx && !dy) return false;
+    dx*=a->speed;dy*=a->speed;
+    const int tries[3][2]={{dx,dy},{dx,0},{0,dy}};
+    for(int i=0;i<3;++i) {
+        const int nx=*x+tries[i][0],ny=*y+tries[i][1];
+        if((!tries[i][0] && !tries[i][1]) || nx<0 || ny<0 || nx>=HMBTN_AREA_W || ny>=HMBTN_AREA_H) continue;
+        const uint8_t m=a->mask ? a->mask[(size_t)ny*HMBTN_AREA_W+nx] : HMBTN_MASK_WALK;
+        if(m<HMBTN_MASK_WALK) continue;
+        *x=nx;*y=ny;
+        if(exit && m==HMBTN_MASK_EXIT) *exit=true;
+        return true;
+    }
+    return false;
+}
+
+void hmbtn_custom_area_weights(unsigned hour,unsigned minute,float w[HMBTN_AREA_TIMES])
+{
+    /* Keyframes in hours: night 0..4:30, dawn 6, day 9..16, dusk 18, night 20..24. Linear between. */
+    static const struct { float t;int id; } key[]={{0,3},{4.5f,3},{6,0},{9,1},{16,1},{18,2},{20,3},{24,3}};
+    const float t=(float)(hour%24)+(float)minute/60.0f;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) w[i]=0;
+    for(unsigned i=0;i+1<sizeof(key)/sizeof(key[0]);++i) if(t>=key[i].t && t<=key[i+1].t) {
+        const float f=(t-key[i].t)/(key[i+1].t-key[i].t);
+        w[key[i].id]+=1-f;w[key[i+1].id]+=f;
+        return;
+    }
+    w[HMBTN_AREA_DAY]=1;
+}
+
+void hmbtn_custom_area_blend(const HmbtnCustomArea *a,const float weights[HMBTN_AREA_TIMES],uint8_t *out)
+{
+    float use[HMBTN_AREA_TIMES],total=0;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) { use[i]=a->rgba[i] ? weights[i] : 0;total+=use[i]; }
+    const size_t pixels=(size_t)HMBTN_AREA_W*HMBTN_AREA_H;
+    if(total<=0) { /* nothing matching: fall back to day, then to any picture */
+        for(int i=0;i<HMBTN_AREA_TIMES;++i) use[i]=0;
+        int pick=a->rgba[HMBTN_AREA_DAY] ? HMBTN_AREA_DAY : -1;
+        for(int i=0;pick<0 && i<HMBTN_AREA_TIMES;++i) if(a->rgba[i]) pick=i;
+        if(pick<0) { memset(out,0,pixels*4);return; }
+        use[pick]=total=1;
+    }
+    int idx[HMBTN_AREA_TIMES],n=0;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) if(use[i]>0.001f) idx[n++]=i;
+    if(n==1) { memcpy(out,a->rgba[idx[0]],pixels*4);return; }
+    unsigned fixed[HMBTN_AREA_TIMES];
+    for(int k=0;k<n;++k) fixed[k]=(unsigned)(use[idx[k]]/total*256.0f+0.5f);
+    for(size_t i=0;i<pixels;++i) for(int c=0;c<3;++c) {
+        unsigned v=0;
+        for(int k=0;k<n;++k) v+=fixed[k]*a->rgba[idx[k]][i*4+c];
+        v>>=8;out[i*4+c]=(uint8_t)(v>255 ? 255 : v);
+    }
+    for(size_t i=0;i<pixels;++i) out[i*4+3]=255;
+}
+
+bool hmbtn_custom_area_at_entrance(const HmbtnCustomArea *a,unsigned game_area,int x,int z)
+{
+    if(a->entrance_area<0 || (int)game_area!=a->entrance_area) return false;
+    return abs(x-a->entrance_x)<=a->entrance_radius && abs(z-a->entrance_z)<=a->entrance_radius;
+}

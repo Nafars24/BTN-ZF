@@ -1,0 +1,65 @@
+#include "../game/custom_area.h"
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+static uint8_t *load_rgba(const char *dir,const char *file,bool gray)
+{
+    char path[512];SDL_snprintf(path,sizeof(path),"%s/%s",dir,file);
+    SDL_Surface *s=SDL_LoadPNG(path);
+    if(!s) { SDL_Log("Custom area: cannot load %s",path);return NULL; }
+    SDL_Surface *c=SDL_ConvertSurface(s,SDL_PIXELFORMAT_RGBA32);SDL_DestroySurface(s);
+    if(!c) return NULL;
+    if(c->w!=HMBTN_AREA_W || c->h!=HMBTN_AREA_H) {
+        SDL_Log("Custom area: %s must be %dx%d (is %dx%d)",path,HMBTN_AREA_W,HMBTN_AREA_H,c->w,c->h);
+        SDL_DestroySurface(c);return NULL;
+    }
+    const size_t pixels=(size_t)HMBTN_AREA_W*HMBTN_AREA_H;
+    uint8_t *out=malloc(pixels*(gray ? 1 : 4));
+    if(out) for(size_t i=0;i<pixels;++i) {
+        const uint8_t *p=(const uint8_t *)c->pixels+(size_t)(i/HMBTN_AREA_W)*c->pitch+(i%HMBTN_AREA_W)*4;
+        if(gray) out[i]=p[3]<128 ? 0 : p[0]; /* transparent = blocked */
+        else memcpy(out+i*4,p,4);
+    }
+    SDL_DestroySurface(c);
+    return out;
+}
+
+bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *name,HmbtnCustomArea *area)
+{
+    for(unsigned r=0;r<count;++r) {
+        if(!roots[r]) continue;
+        char dir[512],path[600];
+        SDL_snprintf(dir,sizeof(dir),"%s/custom_areas/%s",roots[r],name);
+        SDL_snprintf(path,sizeof(path),"%s/area.txt",dir);
+        size_t size=0;char *text=SDL_LoadFile(path,&size);
+        if(!text) continue;
+        char *z=SDL_malloc(size+1);memcpy(z,text,size);z[size]=0;SDL_free(text);
+        const bool ok=hmbtn_custom_area_parse(z,area);SDL_free(z);
+        if(!ok) { SDL_Log("Custom area %s: bad area.txt",path);continue; }
+        area->mask=load_rgba(dir,area->mask_file,true);
+        for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(dir,area->file[i],false);
+        if(area->foreground_file[0]) area->foreground=load_rgba(dir,area->foreground_file,false);
+        if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
+        SDL_Log("Custom area '%s' loaded from %s",area->name,dir);
+        return true;
+    }
+    return false;
+}
+
+bool hmbtn_custom_area_load_default(const char *extra_root,const char *name,HmbtnCustomArea *area)
+{
+    const char *base=SDL_GetBasePath();
+    char r[5][600];const char *roots[7];unsigned n=0;
+    if(extra_root) roots[n++]=extra_root;
+    if(base) {
+        SDL_snprintf(r[0],sizeof(r[0]),"%s",base);
+        SDL_snprintf(r[1],sizeof(r[1]),"%sassets",base);
+        SDL_snprintf(r[2],sizeof(r[2]),"%s../assets",base);
+        SDL_snprintf(r[3],sizeof(r[3]),"%s../../assets",base);
+        SDL_snprintf(r[4],sizeof(r[4]),"%s../../../assets",base);
+        for(int i=0;i<5;++i) roots[n++]=r[i];
+    }
+    roots[n++]="assets";
+    return hmbtn_custom_area_load(roots,n,name,area);
+}

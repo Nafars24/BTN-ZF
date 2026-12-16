@@ -32,6 +32,7 @@
 #include "world_map.h"
 #include "village_art.h"
 #include "hd_layer.h"
+#include "../game/custom_area.h"
 #include "village_talk.h"
 #include "house_control.h"
 #include "farm_action.h"
@@ -72,6 +73,9 @@ struct HmbtnScenePreview {
     SDL_Texture *texture,*texture_hd;
     uint8_t *hd_pixels;
     bool hd_active;
+    HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
+    int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
+    uint8_t *carea_base;int carea_key;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -166,7 +170,7 @@ void hmbtn_scene_preview_destroy(HmbtnScenePreview *s)
     hmbtn_estate_art_close(&s->estate_art);hmbtn_poultry_art_close(&s->poultry_art);hmbtn_dog_art_close(&s->dog_art);hmbtn_horse_art_close(&s->horse_art);hmbtn_livestock_art_close(&s->livestock_art);
     hmbtn_village_art_close(&s->village_art);free(s->schedule_block);
     free(s->feed_block);free(s->feed_atlas);
-    SDL_DestroyTexture(s->texture);SDL_DestroyTexture(s->texture_hd);free(s->hd_pixels);
+    SDL_DestroyTexture(s->texture);SDL_DestroyTexture(s->texture_hd);free(s->hd_pixels);hmbtn_custom_area_free(&s->carea);free(s->carea_base);
     hmbtn_model_renderer_destroy(s->geometry);
     hmbtn_xa_stream_close(&s->xa);
     hmbtn_title_audio_close(&s->audio);
@@ -982,6 +986,90 @@ bool hmbtn_scene_preview_preferences(HmbtnScenePreview *s,bool paused,unsigned v
 bool hmbtn_scene_preview_pump_audio(HmbtnScenePreview *s,char *error,size_t size)
 { return hmbtn_title_audio_pump(&s->audio,error,size); }
 const HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *s) { return s->session; }
+/* ---- Back To Nature Reborn: custom areas (see game/custom_area.h) ---- */
+static void custom_area_check_entrance(HmbtnScenePreview *s)
+{
+    HmbtnSession *g=s->session;
+    if(s->carea_active || g->area!=32) return;
+    if(!s->carea_tried) {
+        s->carea_tried=true;
+        s->carea_loaded=hmbtn_custom_area_load_default(s->data_root,"hill",&s->carea);
+    }
+    if(!s->carea_loaded) return;
+    const HmbtnIntroActor *p=&g->intro.player;
+    if(!hmbtn_custom_area_at_entrance(&s->carea,g->area,p->position[0],p->position[2])) { s->carea_armed=true;return; }
+    if(!s->carea_armed || !g->control.enabled || g->intro.message || g->menu.mode!=HMBTN_MENU_NONE
+        || g->story.active) return;
+    s->carea_active=true;s->carea_armed=false;s->carea_key=-1;
+    s->carea_x=s->carea.spawn_x;s->carea_y=s->carea.spawn_y;s->carea_facing=2;
+    s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
+    s->dirty=true;
+    SDL_Log("Custom area '%s' entered at day %u hour %u",s->carea.name,(unsigned)g->game.clock.day+1u,g->game.clock.hour);
+}
+static void custom_area_leave(HmbtnScenePreview *s)
+{
+    HmbtnSession *g=s->session;
+    HmbtnIntroActor *p=&g->intro.player;
+    s->carea_active=false;
+    p->position[0]=s->carea.return_x;p->position[2]=s->carea.return_z;
+    p->facing=s->carea.return_facing;
+    p->sprite=(HmbtnAnimationPlayer){0,(uint16_t)p->facing,0};
+    memcpy(g->intro.camera,p->position,sizeof(g->intro.camera));
+    s->dirty=true;
+}
+static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *error,size_t size)
+{
+    HmbtnSession *g=s->session;
+    bool leave=false;
+    (void)hmbtn_farm_clock_tick(&g->game.clock,false);
+    if(g->game.clock.hour>=23) leave=true; /* the rest of the night belongs to the farm: no day rollover in here */
+    const unsigned previous_facing=s->carea_facing;
+    const bool moved=hmbtn_custom_area_step(&s->carea,&s->carea_x,&s->carea_y,input.held,&s->carea_facing,&leave);
+    if(moved) {
+        const unsigned walk=s->carea_facing+1u;
+        if(s->carea_sprite.animation!=walk) s->carea_sprite=(HmbtnAnimationPlayer){(uint16_t)walk,0,0};
+        if(!hmbtn_animation_tick(&s->player_animation,&s->carea_sprite,error,size)) return false;
+    } else if(s->carea_sprite.animation!=0 || previous_facing!=s->carea_facing)
+        s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
+    s->dirty=true;
+    if(leave) custom_area_leave(s);
+    return hmbtn_title_audio_pump(&s->audio,error,size);
+}
+static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *error,size_t size)
+{
+    const size_t hd_bytes=(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT*4;
+    if(!s->hd_pixels) s->hd_pixels=malloc(hd_bytes);
+    if(!s->carea_base) s->carea_base=malloc(hd_bytes);
+    if(!s->hd_pixels || !s->carea_base) { snprintf(error,size,"Out of memory for custom area");return false; }
+    if(!s->texture_hd) {
+        s->texture_hd=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,HMBTN_HD_WIDTH,HMBTN_HD_HEIGHT);
+        if(!s->texture_hd) goto sdl_error;
+        (void)SDL_SetTextureScaleMode(s->texture_hd,SDL_SCALEMODE_LINEAR);
+    }
+    const HmbtnFarmClock *clock=&s->session->game.clock;
+    const int key=(int)(clock->hour*60+clock->minute);
+    if(key!=s->carea_key) {
+        float w[HMBTN_AREA_TIMES];
+        hmbtn_custom_area_weights(clock->hour,clock->minute,w);
+        hmbtn_custom_area_blend(&s->carea,w,s->carea_base);
+        s->carea_key=key;
+    }
+    memset(s->pixels,0,FRAME_BYTES); /* alpha 0 = show the HD backdrop */
+    if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,s->carea_x/HMBTN_HD_SCALE,
+            s->carea_y/HMBTN_HD_SCALE,4096,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
+    hmbtn_hd_compose_base(s->pixels,NULL,0,s->carea_base,s->hd_pixels);
+    if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
+        const unsigned a=s->carea.foreground[i*4+3];
+        if(!a) continue;
+        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.foreground[i*4+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+    }
+    if(!SDL_UpdateTexture(s->texture_hd,NULL,s->hd_pixels,HMBTN_HD_WIDTH*4)) goto sdl_error;
+    if(!SDL_SetRenderDrawColor(renderer,0,0,0,255) || !SDL_RenderClear(renderer)
+            || !SDL_RenderTexture(renderer,s->texture_hd,NULL,NULL)) goto sdl_error;
+    return true;
+sdl_error:
+    snprintf(error,size,"Cannot present custom area: %s",SDL_GetError());return false;
+}
 void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *s,char *text,size_t size)
 {
     const HmbtnIntroActor *p=&s->session->intro.player;
@@ -999,12 +1087,14 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
     const uint32_t pressed=input.pressed,held=input.held;
     hmbtn_scene_slots_tick(&s->image_slots,s->atlas,s->session->menu.mode!=HMBTN_MENU_NONE
         || (s->opening && s->session->intro.script.boundary),s->session->village.flags[0x45]);
+    if(s->carea_active) return custom_area_tick(s,input,error,error_size);
     if(!s->opening && (pressed&HMBTN_PAD_START)) reset_camera(s);
     if (s->session->menu.mode==HMBTN_MENU_NONE && (!s->opening || (!s->session->intro.message && !s->session->intro.script.boundary)))
         hmbtn_scene_data_tick(&s->scene);
     if (!s->opening || !s->session->intro.script.boundary) s->dirty = true;
     if (s->opening) {
         if (!s->session->intro.script.boundary && !runtime_tick(s,input,error,error_size)) return false;
+        custom_area_check_entrance(s);
         return hmbtn_title_audio_pump(&s->audio,error,error_size);
     }
     int32_t dx = 0, dz = 0;
@@ -1024,6 +1114,7 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
 }
 bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *error,size_t error_size)
 {
+    if(s->carea_active) return custom_area_draw(s,renderer,error,error_size);
     if(s->opening) { s->centre_x=s->session->intro.camera[0];s->centre_z=s->session->intro.camera[2]; }
     if (s->dirty) {
         for (size_t i = 0; i < FRAME_BYTES; i += 4) {

@@ -1,0 +1,39 @@
+#ifndef HMBTN_CUSTOM_AREA_H
+#define HMBTN_CUSTOM_AREA_H
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+/* Back To Nature Reborn: areas that do not exist in the original game.
+ * An area is a painted backdrop (one picture per time of day, all with the same composition),
+ * a walk mask and a few points, described by area.txt in assets/custom_areas/<name>/.
+ * Coordinates are backdrop pixels (HMBTN_AREA_W x HMBTN_AREA_H); the low-resolution frame
+ * is one third of that, so characters keep the original look while the world is HD. */
+enum { HMBTN_AREA_W = 960, HMBTN_AREA_H = 720, HMBTN_AREA_TIMES = 4 };
+enum { HMBTN_AREA_DAWN, HMBTN_AREA_DAY, HMBTN_AREA_DUSK, HMBTN_AREA_NIGHT };
+enum { HMBTN_MASK_BLOCKED = 0, HMBTN_MASK_WALK = 128, HMBTN_MASK_EXIT = 255 };
+typedef struct HmbtnCustomArea {
+    char name[32];
+    char file[HMBTN_AREA_TIMES][64];   /* backdrop file per time of day */
+    char mask_file[64],foreground_file[64];
+    int spawn_x,spawn_y,speed;
+    int entrance_area,entrance_x,entrance_z,entrance_radius;
+    int return_x,return_z,return_facing;
+    /* filled by the host loader */
+    uint8_t *rgba[HMBTN_AREA_TIMES];    /* HMBTN_AREA_W*HMBTN_AREA_H*4, NULL if the file is absent */
+    uint8_t *foreground;                /* optional, same size, drawn over characters */
+    uint8_t *mask;                      /* HMBTN_AREA_W*HMBTN_AREA_H */
+} HmbtnCustomArea;
+bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *area);
+void hmbtn_custom_area_free(HmbtnCustomArea *area);
+/* Loads assets/custom_areas/<name> from the first root that has it. */
+bool hmbtn_custom_area_load(const char *const *roots,unsigned root_count,const char *name,HmbtnCustomArea *area);
+bool hmbtn_custom_area_load_default(const char *extra_root,const char *name,HmbtnCustomArea *area);
+/* Moves one tick with the pad (HMBTN_PAD_* bits). Returns true when the position changed;
+ * facing follows the pad (down 0, left 1, up 2, right 3). *exit is set on the exit zone. */
+bool hmbtn_custom_area_step(const HmbtnCustomArea *area,int *x,int *y,uint32_t held,unsigned *facing,bool *exit);
+/* Weights of the four backdrops (dawn, day, dusk, night) for a clock time; they sum to 1. */
+void hmbtn_custom_area_weights(unsigned hour,unsigned minute,float weights[HMBTN_AREA_TIMES]);
+/* base = weighted mix of the backdrops (all present ones), RGBA, HMBTN_AREA_W*HMBTN_AREA_H*4. */
+void hmbtn_custom_area_blend(const HmbtnCustomArea *area,const float weights[HMBTN_AREA_TIMES],uint8_t *out);
+bool hmbtn_custom_area_at_entrance(const HmbtnCustomArea *area,unsigned game_area,int x,int z);
+#endif

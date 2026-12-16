@@ -10,4 +10,6 @@
  * fades) is measured from the frame and applied to the HD pixels. */
 enum { HMBTN_HD_SCALE = 3, HMBTN_HD_WIDTH = 320 * HMBTN_HD_SCALE, HMBTN_HD_HEIGHT = 240 * HMBTN_HD_SCALE };
 void hmbtn_hd_compose(const uint8_t *frame,const HmbtnHdMark *marks,unsigned count,uint8_t *out);
+/* Same, but frame pixels with alpha 0 (never drawn) show the 960x720 RGBA picture `base`. */
+void hmbtn_hd_compose_base(const uint8_t *frame,const HmbtnHdMark *marks,unsigned count,const uint8_t *base,uint8_t *out);
 #endif

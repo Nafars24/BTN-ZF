@@ -1,0 +1,12 @@
+# Bukit mercusuar (placeholder buatan kode; ganti PNG dengan hasil Gemini, nama file boleh tetap)
+name hill
+backdrop dawn dawn.png
+backdrop day day.png
+backdrop dusk dusk.png
+backdrop night night.png
+mask mask.png
+spawn 480 640
+speed 2
+# area_asal x z radius  (titik F7 di ujung jalan bukit)
+entrance 32 886 -5927 700
+return 886 -5927 1
