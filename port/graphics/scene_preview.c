@@ -1070,6 +1070,65 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
 sdl_error:
     snprintf(error,size,"Cannot present custom area: %s",SDL_GetError());return false;
 }
+/* --dump-maps, part 2: every object of the area's models rendered alone (magenta background) into
+ * <dir>/objects/area_N/obj_<model>_<object>.png, with area_N_objects.txt describing them. Local use only. */
+static bool dump_objects(HmbtnScenePreview *s,const char *dir,unsigned area,char *error,size_t error_size)
+{
+    char path[700];
+    snprintf(path,sizeof(path),"%s/objects",dir);SDL_CreateDirectory(path);
+    snprintf(path,sizeof(path),"%s/objects/area_%u",dir,area);SDL_CreateDirectory(path);
+    snprintf(path,sizeof(path),"%s/objects/area_%u_objects.txt",dir,area);
+    FILE *list=fopen(path,"w");
+    if(!list) { snprintf(error,error_size,"Cannot write %s",path);return false; }
+    fprintf(list,"# model object vertices primitives  x0 x1  y0 y1  z0 z1  (world, incl. model position)  picture\n");
+    bool ok=true;
+    for(int mi=-1;ok && mi<HMBTN_SCENE_MODELS;++mi) {
+        const HmbtnModel *m=mi<0 ? &s->scene.terrain : &s->scene.models[mi];
+        if(!m->data || (mi>=0 && (s->scene.flags[mi]&0x9000u))) continue;
+        const int32_t *pos=mi<0 ? (const int32_t[3]){0,0,0} : s->scene.position[mi];
+        for(uint32_t o=0;ok && o<m->object_count;++o) {
+            HmbtnModelObject obj;
+            if(!hmbtn_model_object(m,o,&obj) || !obj.vertex_count || !obj.primitive_count) continue;
+            int32_t lo[3]={INT32_MAX,INT32_MAX,INT32_MAX},hi[3]={INT32_MIN,INT32_MIN,INT32_MIN};
+            for(uint32_t v=0;v<obj.vertex_count && v<0xffff;++v) {
+                int32_t p[3];hmbtn_model_vertex(m,&obj,(uint16_t)v,p);
+                for(int c=0;c<3;++c) { p[c]+=pos[c];if(p[c]<lo[c]) lo[c]=p[c]; if(p[c]>hi[c]) hi[c]=p[c]; }
+            }
+            const int32_t centre[3]={(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2};
+            const HmbtnCamera camera=scene_camera(s,centre);
+            int minx=9999,maxx=-9999,miny=9999,maxy=-9999;
+            for(int k=0;k<8;++k) {
+                const int32_t corner[3]={k&1?hi[0]:lo[0],k&2?hi[1]:lo[1],k&4?hi[2]:lo[2]};
+                int x,y;
+                if(!hmbtn_model_project_point(&camera,corner,&x,&y)) continue;
+                if(x<minx) minx=x;
+                if(x>maxx) maxx=x;
+                if(y<miny) miny=y;
+                if(y>maxy) maxy=y;
+            }
+            const int w=maxx-minx+1,h=maxy-miny+1;
+            if(w<4 || h<4 || w>316 || h>236) continue; /* ground-sized or degenerate */
+            HmbtnModelInstance one={m,{pos[0],pos[1],pos[2]},{0,0,0},o,o+1};
+            if(mi>=0) memcpy(one.angle,s->scene.angle[mi],sizeof(one.angle));
+            for(size_t i=0;i<FRAME_BYTES;i+=4) { s->pixels[i]=255;s->pixels[i+1]=0;s->pixels[i+2]=255;s->pixels[i+3]=255; }
+            if(!hmbtn_model_render_instances_attached(s->geometry,&one,1,s->atlas,&camera,NULL,0,NULL,0,s->pixels,
+                    FRAME_BYTES,NULL,error,error_size)) { ok=false;break; }
+            const int x0=minx<0?0:minx,y0=miny<0?0:miny,x1=maxx>319?319:maxx,y1=maxy>239?239:maxy;
+            const int cw=x1-x0+1,ch=y1-y0+1;
+            uint8_t *crop=malloc((size_t)cw*ch*4);
+            if(!crop) { ok=false;snprintf(error,error_size,"Out of memory");break; }
+            for(int y=0;y<ch;++y) memcpy(crop+(size_t)y*cw*4,s->pixels+((size_t)(y0+y)*320+x0)*4,(size_t)cw*4);
+            snprintf(path,sizeof(path),"%s/objects/area_%u/obj_%d_%u.png",dir,area,mi+1,(unsigned)o);
+            SDL_Surface *surface=SDL_CreateSurfaceFrom(cw,ch,SDL_PIXELFORMAT_RGBA32,crop,cw*4);
+            if(surface) { (void)SDL_SavePNG(surface,path);SDL_DestroySurface(surface); }
+            free(crop);
+            fprintf(list,"%d %u %u %u  %d %d  %d %d  %d %d  %dx%d\n",mi+1,(unsigned)o,(unsigned)obj.vertex_count,
+                (unsigned)obj.primitive_count,lo[0],hi[0],lo[1],hi[1],lo[2],hi[2],cw,ch);
+        }
+    }
+    fclose(list);
+    return ok;
+}
 /* --dump-maps: renders the whole terrain of the current area as one picture by stitching camera tiles.
  * <dir>/area_N.png plus area_N.txt (world <-> picture mapping, for placing new props). Local use only. */
 bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,char *error,size_t error_size)
@@ -1140,6 +1199,7 @@ bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,cha
         }
     }
     free(canvas);
+    if(ok) ok=dump_objects(s,dir,area,error,error_size);
     return ok;
 }
 void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *s,char *text,size_t size)

@@ -75,6 +75,6 @@ unsigned hmbtn_scene_data_instances(const HmbtnSceneData *s,
         memcpy(instances[count].angle,s->angle[i],sizeof(instances[count].angle));
         ++count;
     }
-    instances[count++] = (HmbtnModelInstance){&s->terrain,{0},{0}};
+    instances[count++] = (HmbtnModelInstance){&s->terrain,{0},{0},0,0};
     return count;
 }

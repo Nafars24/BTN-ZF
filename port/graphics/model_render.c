@@ -287,6 +287,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
         }
         for (uint32_t i = 0; i < m->object_count; ++i) {
             HmbtnModelObject object;
+            if (i < item->first_object || (item->object_limit && i >= item->object_limit)) continue;
             if (!hmbtn_model_object(m,i,&object)) return false;
             size_t at = 12 + (size_t)object.primitives;
             for (uint32_t j = 0; j < object.primitive_count; ++j, ++order) {
@@ -375,7 +376,7 @@ bool hmbtn_model_render_sprites(HmbtnModelRenderer *r, const HmbtnModel *m,
     const HmbtnWorldSprite *sprites, unsigned sprite_count, uint8_t *rgba,
     size_t rgba_size, uint32_t *drawn, char *error, size_t error_size)
 {
-    const HmbtnModelInstance instance = {m,{0},{0}};
+    const HmbtnModelInstance instance = {m,{0},{0},0,0};
     return hmbtn_model_render_instances(r,&instance,1,atlas,camera,sprites,sprite_count,
         rgba,rgba_size,drawn,error,error_size);
 }
