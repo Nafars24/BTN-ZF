@@ -129,6 +129,23 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                 scene=hmbtn_scene_debug_money_create(host.renderer,data_root,
                     options->area_preview ? options->preview_area : 0,
                     options->preview_date_set || options->preview_time_set ? &options->preview_clock : NULL,error,sizeof(error));
+            else if (options->dump_maps) {
+                static const unsigned ids[]={0,24,28,32,36,40,44,48,52,56,60,64,68,72,76,92,96,112};
+                unsigned done_count=0,failed=0;
+
+                for(unsigned i=0;i<sizeof(ids)/sizeof(ids[0]);++i) {
+                    HmbtnScenePreview *one=hmbtn_scene_area_create_at(host.renderer,data_root,ids[i],
+                        options->preview_date_set || options->preview_time_set ? &options->preview_clock : NULL,error,sizeof(error));
+                    if(one && hmbtn_scene_dump_map(one,options->dump_maps,ids[i],error,sizeof(error))) ++done_count;
+                    else { ++failed;fprintf(stderr,"Map %u: %s\n",ids[i],error); }
+                    if(one) hmbtn_scene_preview_destroy(one);
+                }
+                SDL_free(data_root);SDL_free(save_path);hmbtn_host_close(&host);
+                char text[256];snprintf(text,sizeof(text),"%u maps exported to %s (%u failed)",done_count,options->dump_maps,failed);
+                puts(text);
+                if(!options->frame_limit) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,"Maps exported",text,NULL);
+                return failed ? 1 : 0;
+            }
             else if (options->area_preview)
                 scene = hmbtn_scene_area_create_at(host.renderer,data_root,options->preview_area,
                     options->preview_date_set || options->preview_time_set ? &options->preview_clock : NULL,error,sizeof(error));

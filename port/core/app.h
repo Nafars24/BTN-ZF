@@ -16,6 +16,7 @@ typedef struct HmbtnAppOptions {
     bool setup;
     bool window_test; /* M1 diagnostic; does not require game data. */
     bool scene_preview; /* Development view of farm geometry; no gameplay. */
+    const char *dump_maps; /* --dump-maps DIR: render every original map as one picture, then exit. */
     const char *dump_sprites; /* --dump-sprites DIR: export original MC/Thomas art, then exit. */
     bool skip_intro; /* After registration, start at the farm without the opening cutscenes. */
     bool intro_preview; /* Original opening, including the childhood sequence. */

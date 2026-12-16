@@ -43,6 +43,8 @@ void hmbtn_scene_preview_ack_load(HmbtnScenePreview *);
 bool hmbtn_scene_preview_take_rumble(HmbtnScenePreview *scene);
 /* Writes every original animation of the player and Thomas as PNG strips into dir (local use only). */
 bool hmbtn_scene_dump_sprites(HmbtnScenePreview *scene,const char *dir,char *error,size_t error_size);
+/* Renders the whole terrain of the scene's area into dir/area_N.png and area_N.txt (local use only). */
+bool hmbtn_scene_dump_map(HmbtnScenePreview *scene,const char *dir,unsigned area,char *error,size_t error_size);
 void hmbtn_scene_intro_registration(HmbtnScenePreview *scene, const HmbtnRegistration *registration);
 void hmbtn_scene_preview_destroy(HmbtnScenePreview *scene);
 /* Exactly one logical tick, independent of whether a frame is drawn. */

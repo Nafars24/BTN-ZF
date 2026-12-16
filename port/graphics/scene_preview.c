@@ -1070,6 +1070,78 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
 sdl_error:
     snprintf(error,size,"Cannot present custom area: %s",SDL_GetError());return false;
 }
+/* --dump-maps: renders the whole terrain of the current area as one picture by stitching camera tiles.
+ * <dir>/area_N.png plus area_N.txt (world <-> picture mapping, for placing new props). Local use only. */
+bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,char *error,size_t error_size)
+{
+    int32_t lo[3]={INT32_MAX,INT32_MAX,INT32_MAX},hi[3]={INT32_MIN,INT32_MIN,INT32_MIN};
+    const HmbtnModel *terrain=&s->scene.terrain;
+    for(uint32_t o=0;o<terrain->object_count;++o) {
+        HmbtnModelObject obj;
+        if(!hmbtn_model_object(terrain,o,&obj)) continue;
+        for(uint32_t v=0;v<obj.vertex_count && v<0xffff;++v) {
+            int32_t p[3];hmbtn_model_vertex(terrain,&obj,(uint16_t)v,p);
+            for(int c=0;c<3;++c) { if(p[c]<lo[c]) lo[c]=p[c]; if(p[c]>hi[c]) hi[c]=p[c]; }
+        }
+    }
+    if(lo[0]>hi[0]) { snprintf(error,error_size,"Area %u has no terrain",area);return false; }
+    const int32_t zero[3]={0,0,0};
+    const HmbtnCamera ref=scene_camera(s,zero);
+    int ox,oy,x1,y1,x2,y2;
+    const int32_t ex[3]={1000,0,0},ez[3]={0,0,1000};
+    if(!hmbtn_model_project_point(&ref,zero,&ox,&oy) || !hmbtn_model_project_point(&ref,ex,&x1,&y1)
+            || !hmbtn_model_project_point(&ref,ez,&x2,&y2)) { snprintf(error,error_size,"Cannot project area %u",area);return false; }
+    /* screen = origin + M * (x,z)/1000 */
+    const double m00=x1-ox,m10=y1-oy,m01=x2-ox,m11=y2-oy,det=m00*m11-m01*m10;
+    if(det==0) { snprintf(error,error_size,"Degenerate projection");return false; }
+    const int32_t margin=500;
+    const int32_t cx[4]={lo[0]-margin,hi[0]+margin,lo[0]-margin,hi[0]+margin},cz[4]={lo[2]-margin,lo[2]-margin,hi[2]+margin,hi[2]+margin};
+    double minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+    for(int i=0;i<4;++i) {
+        const double sx=m00*cx[i]/1000.0+m01*cz[i]/1000.0,sy=m10*cx[i]/1000.0+m11*cz[i]/1000.0;
+        if(sx<minx) minx=sx;
+        if(sx>maxx) maxx=sx;
+        if(sy<miny) miny=sy;
+        if(sy>maxy) maxy=sy;
+    }
+    const int W=(int)(maxx-minx)+1,H=(int)(maxy-miny)+1;
+    if(W<=0 || H<=0 || W>6000 || H>6000) { snprintf(error,error_size,"Area %u picture too large (%dx%d)",area,W,H);return false; }
+    uint8_t *canvas=calloc((size_t)W*H,4);
+    if(!canvas) { snprintf(error,error_size,"Out of memory");return false; }
+    HmbtnModelInstance instances[HMBTN_SCENE_MODELS+1];
+    const unsigned model_count=hmbtn_scene_data_instances(&s->scene,instances);
+    bool ok=true;
+    for(int ty=0;ok && ty<H;ty+=120) for(int tx=0;ok && tx<W;tx+=160) {
+        /* cell centre in screen space relative to the origin projection */
+        const double sx=minx+tx+80,sy=miny+ty+60;
+        const double wx=(sx*m11-sy*m01)/det*1000.0,wz=(sy*m00-sx*m10)/det*1000.0;
+        const int32_t centre[3]={(int32_t)wx,0,(int32_t)wz};
+        const HmbtnCamera camera=scene_camera(s,centre);
+        for(size_t i=0;i<FRAME_BYTES;i+=4) { memcpy(s->pixels+i,s->image_slots.background,3);s->pixels[i+3]=255; }
+        if(!hmbtn_model_render_instances_attached(s->geometry,instances,model_count,s->atlas,&camera,NULL,0,
+                NULL,0,s->pixels,FRAME_BYTES,NULL,error,error_size)) { ok=false;break; }
+        for(int y=0;y<120 && ty+y<H;++y) for(int x=0;x<160 && tx+x<W;++x)
+            memcpy(canvas+((size_t)(ty+y)*W+tx+x)*4,s->pixels+((size_t)(60+y)*320+80+x)*4,4);
+    }
+    if(ok) {
+        char path[640];
+        SDL_CreateDirectory(dir);
+        snprintf(path,sizeof(path),"%s/area_%u.png",dir,area);
+        SDL_Surface *surface=SDL_CreateSurfaceFrom(W,H,SDL_PIXELFORMAT_RGBA32,canvas,W*4);
+        if(!surface || !SDL_SavePNG(surface,path)) { snprintf(error,error_size,"Cannot write %s: %s",path,SDL_GetError());ok=false; }
+        SDL_DestroySurface(surface);
+        snprintf(path,sizeof(path),"%s/area_%u.txt",dir,area);
+        FILE *f=ok ? fopen(path,"w") : NULL;
+        if(f) {
+            fprintf(f,"area %u\nterrain_x %d %d\nterrain_y %d %d\nterrain_z %d %d\npicture %d %d\n",area,lo[0],hi[0],lo[1],hi[1],lo[2],hi[2],W,H);
+            fprintf(f,"# picture_x = %.3f + (%.5f*x + %.5f*z); picture_y = %.3f + (%.5f*x + %.5f*z)  (y=0 plane)\n",
+                -minx,m00/1000.0,m01/1000.0,-miny,m10/1000.0,m11/1000.0);
+            fclose(f);
+        }
+    }
+    free(canvas);
+    return ok;
+}
 void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *s,char *text,size_t size)
 {
     const HmbtnIntroActor *p=&s->session->intro.player;
