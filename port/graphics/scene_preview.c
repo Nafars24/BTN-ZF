@@ -982,6 +982,13 @@ bool hmbtn_scene_preview_preferences(HmbtnScenePreview *s,bool paused,unsigned v
 bool hmbtn_scene_preview_pump_audio(HmbtnScenePreview *s,char *error,size_t size)
 { return hmbtn_title_audio_pump(&s->audio,error,size); }
 const HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *s) { return s->session; }
+void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *s,char *text,size_t size)
+{
+    const HmbtnIntroActor *p=&s->session->intro.player;
+    snprintf(text,size,"area=%u  x=%d  y=%d  z=%d  facing=%u\nday=%u season=%u",(unsigned)s->session->area,
+        p->position[0],p->position[1],p->position[2],(unsigned)p->facing,
+        (unsigned)s->session->game.clock.day+1u,(unsigned)s->session->game.clock.season);
+}
 void hmbtn_scene_preview_adopt_history(HmbtnScenePreview *s,const char *path)
 { hmbtn_save_library_adopt(s->session,path); }
 bool hmbtn_scene_preview_save_history(HmbtnScenePreview *s,const char *root,const char *slot,char *error,size_t size)

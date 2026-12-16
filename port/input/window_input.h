@@ -8,7 +8,8 @@ typedef enum HmbtnWindowAction {
     HMBTN_WINDOW_QUIT,
     HMBTN_WINDOW_PAUSE,
     HMBTN_WINDOW_TOGGLE_FULLSCREEN,
-    HMBTN_WINDOW_CYCLE_SPRITES
+    HMBTN_WINDOW_CYCLE_SPRITES,
+    HMBTN_WINDOW_SHOW_POSITION
 } HmbtnWindowAction;
 
 /* Native window shortcuts, separate from PS1 gameplay buttons. */

@@ -9,6 +9,8 @@
 typedef struct HmbtnScenePreview HmbtnScenePreview;
 bool hmbtn_scene_preview_preferences(HmbtnScenePreview *,bool paused,unsigned volume,bool smooth);
 const struct HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *);
+/* Map-making aid (F7): area id and the player's position and facing as text. */
+void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *,char *text,size_t size);
 void hmbtn_scene_preview_adopt_history(HmbtnScenePreview *,const char *loaded_path);
 bool hmbtn_scene_preview_save_history(HmbtnScenePreview *,const char *root,const char *slot,char *error,size_t size);
 HmbtnScenePreview *hmbtn_scene_preview_create(SDL_Renderer *renderer,

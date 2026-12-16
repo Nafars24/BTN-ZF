@@ -235,6 +235,14 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
                         puts("Save history: selected farm snapshot loaded.");
                     }
                 }
+            } else if(action==HMBTN_WINDOW_SHOW_POSITION) {
+                if(scene) {
+                    char where[200];
+                    hmbtn_scene_preview_describe_position(scene,where,sizeof(where));
+                    SDL_Log("Position: %s",where);puts(where);
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,"Position (send this to Claude)",where,host.window);
+                    reset_time=true;
+                }
             } else if(action==HMBTN_WINDOW_CYCLE_SPRITES) {
                 char label[48];
                 hmbtn_custom_sprites_cycle(label,sizeof(label));
