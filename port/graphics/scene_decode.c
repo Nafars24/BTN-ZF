@@ -104,11 +104,11 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
             at += p.bytes;
         }
     }
-    if (!found) return false;
+    if (!found) { printf("Reborn: road branch skipped (no road tile template in this terrain).\n"); return false; }
     static const int xs[3] = {4800, 5200, 5600};
     static const int zs[5] = {-2000, -1900, -1600, -1200, -800};
     static const int ys[5] = {0, -40, -40, -120, -120};
-    enum { NV = 15, NP = 8 };
+    enum { NV = 15, NP = 16 };
     const size_t vert_at = 28, prim_at = vert_at + NV * 8, total = 12 + prim_at + NP * 32;
     if (total > sizeof(road_bytes)) return false;
     memset(road_bytes, 0, sizeof(road_bytes));
@@ -121,8 +121,8 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
         put16(v, xs[xi]); put16(v + 2, ys[zi]); put16(v + 4, zs[zi]);
     }
     uint8_t *pb = tab + prim_at;
-    for (int seg = 0; seg < 4; ++seg) for (int col = 0; col < 2; ++col) {
-        uint8_t *q = pb + (seg * 2 + col) * 32;
+    for (int seg = 0; seg < 4; ++seg) for (int col = 0; col < 2; ++col) for (int side = 0; side < 2; ++side) {
+        uint8_t *q = pb + ((seg * 2 + col) * 2 + side) * 32;
         memcpy(q, tpl, 32);
         const int len = zs[seg + 1] - zs[seg];
         int dv = 30 * len / 400; if (dv < 8) dv = 8;
@@ -130,9 +130,12 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
         /* order: (xR,z0) (xL,z0) (xR,z1) (xL,z1), same winding as the main road */
         const int idx[4] = {seg * 3 + col + 1, seg * 3 + col, (seg + 1) * 3 + col + 1, (seg + 1) * 3 + col};
         const int uu[4] = {uR, uL, uR, uL}, vv[4] = {v0, v0, v1, v1};
-        for (int k = 0; k < 4; ++k) {
-            q[4 + k * 4] = (uint8_t)uu[k]; q[5 + k * 4] = (uint8_t)vv[k];
-            put16(q + 24 + k * 2, idx[k]);
+        /* side 1 repeats the quad with reversed winding so it can never be back-face culled */
+        static const int rev[4] = {1, 0, 3, 2};
+        for (int kk = 0; kk < 4; ++kk) {
+            const int k = side ? rev[kk] : kk;
+            q[4 + kk * 4] = (uint8_t)uu[k]; q[5 + kk * 4] = (uint8_t)vv[k];
+            put16(q + 24 + kk * 2, idx[k]);
         }
     }
     char error[160];
@@ -140,5 +143,6 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
     if (!hmbtn_model_open(&m, road_bytes, total, error, sizeof(error))) return false;
     if (m.primitive_count > 16384 - s->primitive_capacity) return false;
     s->extra = m; s->primitive_capacity += m.primitive_count;
+    printf("Reborn: road branch added to area 48 (%u primitives).\n", (unsigned)m.primitive_count);
     return true;
 }

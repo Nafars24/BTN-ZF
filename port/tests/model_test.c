@@ -213,6 +213,26 @@ int main(void)
     hmbtn_scene_data_tick(&scene);
     CHECK(hmbtn_scene_data_instances(&scene,instances) == 2);
     CHECK(instances[0].position[0] == -5000 && instances[0].angle[0] == 1040);
+    /* Reborn: the added stone road branch is a valid extra model built from a terrain road quad. */
+    {
+        uint8_t road_section[0x2200]={0}; uint8_t *tm=road_section+0x2000;
+        hmbtn_write_le32(tm,0x42); hmbtn_write_le32(tm+8,1);
+        hmbtn_write_le32(tm+12,28); hmbtn_write_le32(tm+16,4); hmbtn_write_le32(tm+28,28+32); hmbtn_write_le32(tm+32,1);
+        for(unsigned i=0;i<4;++i) { hmbtn_write_le16(tm+12+28+i*8,(uint16_t)(i*400)); hmbtn_write_le16(tm+12+28+i*8+4,(uint16_t)(i*100)); }
+        uint8_t *q=tm+12+28+32; hmbtn_write_le16(q,0); hmbtn_write_le16(q+2,0x2D01); hmbtn_write_le16(q+6,0x3f14);
+        hmbtn_write_le16(q+10,0x87); for(unsigned i=0;i<4;++i) hmbtn_write_le16(q+24+i*2,(uint16_t)i);
+        for (unsigned i = 0; i < 15; ++i) hmbtn_write_le32(road_section+0x948+i*44,0x8000);
+        HmbtnSceneData rs; HmbtnModelInstance ri[HMBTN_SCENE_INSTANCES];
+        CHECK(hmbtn_scene_data_open(&rs,road_section,sizeof(road_section),error,sizeof(error)));
+        CHECK(hmbtn_scene_data_add_road(&rs) && rs.extra.data && rs.extra.primitive_count==16 && rs.primitive_capacity==17);
+        CHECK(hmbtn_scene_data_instances(&rs,ri)==2 && ri[0].model==&rs.extra);
+        HmbtnModelObject ro; HmbtnModelPrimitive rp; int32_t rv[3];
+        CHECK(hmbtn_model_object(&rs.extra,0,&ro) && hmbtn_model_primitive(&rs.extra,12+ro.primitives,&rp));
+        CHECK(rp.count==4 && rp.flags==0 && rp.page==0x87 && rp.clut==0x3f14);
+        hmbtn_model_vertex(&rs.extra,&ro,rp.vertex[0],rv); CHECK(rv[0]==5200 && rv[1]==0 && rv[2]==-2000);
+        hmbtn_scene_data_open(&rs,road_section,sizeof(road_section),error,sizeof(error));
+        CHECK(!rs.extra.data);
+    }
     /* A morph draws the output key's topology with interpolated source keys. */
     hmbtn_write_le32(section+0x948,0x4000);
     hmbtn_write_le32(section+0x948+8,0);
