@@ -1162,6 +1162,36 @@ static bool dump_objects(HmbtnScenePreview *s,const char *dir,unsigned area,char
     fclose(list);
     return ok;
 }
+/* --dump-maps, part 3: every terrain primitive (world coordinates, texture ids) for planning geometry edits. */
+static bool dump_primitives(HmbtnScenePreview *s,const char *dir,unsigned area)
+{
+    char path[700];
+    snprintf(path,sizeof(path),"%s/area_%u_prims.txt",dir,area);
+    FILE *f=fopen(path,"w");
+    if(!f) return false;
+    const HmbtnModel *m=&s->scene.terrain;
+    fprintf(f,"# object prim count flags page clut u0 v0 u1 v1 u2 v2 u3 v3 | x y z per vertex\n");
+    for(uint32_t o=0;o<m->object_count;++o) {
+        HmbtnModelObject obj;
+        if(!hmbtn_model_object(m,o,&obj)) continue;
+        size_t at=12+(size_t)obj.primitives;
+        for(uint32_t j=0;j<obj.primitive_count;++j) {
+            HmbtnModelPrimitive prim;
+            if(!hmbtn_model_primitive(m,at,&prim)) break;
+            at+=prim.bytes;
+            fprintf(f,"%u %u %u %04x %04x %04x",(unsigned)o,(unsigned)j,(unsigned)prim.count,(unsigned)prim.flags,(unsigned)prim.page,(unsigned)prim.clut);
+            for(unsigned k=0;k<4;++k) fprintf(f," %u %u",k<prim.count ? prim.uv[k][0] : 0u,k<prim.count ? prim.uv[k][1] : 0u);
+            fprintf(f," |");
+            for(unsigned k=0;k<prim.count;++k) {
+                int32_t pos[3];hmbtn_model_vertex(m,&obj,prim.vertex[k],pos);
+                fprintf(f," %d %d %d",pos[0],pos[1],pos[2]);
+            }
+            fputc('\n',f);
+        }
+    }
+    fclose(f);
+    return true;
+}
 /* --dump-maps: renders the whole terrain of the current area as one picture by stitching camera tiles.
  * <dir>/area_N.png plus area_N.txt (world <-> picture mapping, for placing new props). Local use only. */
 bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,char *error,size_t error_size)
@@ -1233,6 +1263,7 @@ bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,cha
     }
     free(canvas);
     if(ok) ok=dump_objects(s,dir,area,error,error_size);
+    if(ok) (void)dump_primitives(s,dir,area);
     return ok;
 }
 void hmbtn_scene_preview_describe_position(const HmbtnScenePreview *s,char *text,size_t size)
