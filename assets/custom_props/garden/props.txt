@@ -1,22 +1,23 @@
-# Taman Claire di padang rumput penginapan (area 48). Tempat sementara: geser lewat F7 di dalam game.
+# Taman Claire di padang rumput kanan jalan batu penginapan (area 48). Posisi bisa digeser: ubah angka x z.
 # prop <gambar.png> <area> <x> <z> <radius tabrak, 0 = bisa dilewati> [seasons PSUFW] [from T M H] [until T M H]
 # T = tahun, M = musim (0 semi, 1 panas, 2 gugur, 3 dingin), H = hari 1-30
-# --- bedeng dan bunga ---
-prop bed_pink.png 48 4800 2600 170
-prop bed_mixed.png 48 5600 2200 170
-prop bed_pink.png 48 5600 3200 170
-prop flowers_pink.png 48 4300 2100 0 seasons PU
-prop flowers_blue.png 48 4000 2900 0 seasons PU
-prop flowers_pink.png 48 5200 3700 0 seasons PU
-prop flowers_blue.png 48 6200 2700 0 seasons PU
-prop flowers_orange.png 48 4300 2100 0 seasons F
-prop flowers_orange.png 48 4000 2900 0 seasons F
-prop flowers_orange.png 48 5200 3700 0 seasons F
-prop flowers_orange.png 48 6200 2700 0 seasons F
-prop bench.png 48 4700 3500 140
-prop hedge.png 48 3800 2500 130
-prop hedge.png 48 3500 2300 130
-# --- lahan rumah Claire: dibangun Gotz otomatis mulai musim gugur hari 5 tahun 1 ---
-prop lot_empty.png 48 3600 3900 0 until 1 2 5
-prop lot_frame.png 48 3600 3900 300 from 1 2 5 until 1 2 10
-prop house_claire.png 48 3600 3900 300 from 1 2 10
+prop bed_pink.png 48 4100 1300 170
+prop bed_mixed.png 48 4400 2900 170
+prop bed_pink.png 48 5600 1000 170
+prop flowers_pink.png 48 3700 1200 0 seasons PU
+prop flowers_orange.png 48 3700 1200 0 seasons F
+prop flowers_blue.png 48 3500 2700 0 seasons PU
+prop flowers_orange.png 48 3500 2700 0 seasons F
+prop flowers_pink.png 48 5200 2900 0 seasons PU
+prop flowers_orange.png 48 5200 2900 0 seasons F
+prop flowers_blue.png 48 5600 300 0 seasons PU
+prop flowers_orange.png 48 5600 300 0 seasons F
+prop flowers_pink.png 48 5600 4000 0 seasons PU
+prop flowers_orange.png 48 5600 4000 0 seasons F
+prop bench.png 48 6000 2700 140
+prop hedge.png 48 2800 2300 130
+prop hedge.png 48 2900 3000 130
+# lahan rumah Claire: dibangun Gotz otomatis mulai musim gugur hari 5 tahun 1 (rumah jadi hari 10)
+prop lot_empty.png 48 4400 4700 0 until 1 2 5
+prop lot_frame.png 48 4400 4700 300 from 1 2 5 until 1 2 10
+prop house_claire.png 48 4400 4700 300 from 1 2 10
