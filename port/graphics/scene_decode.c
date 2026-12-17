@@ -90,21 +90,44 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
 {
     if (!s || s->extra.data) return false;
     const HmbtnModel *t = &s->terrain;
-    uint8_t tpl[32]; bool found = false;
-    for (uint32_t o = 0; o < t->object_count && !found; ++o) {
+    /* Template: the two road quads beside x 4800..5200 at z -2800..-2400 / -2400..-2000
+     * (flat, y 0, ordering flags 0). Season packs may use other texture pages, so the
+     * page, palette and UV window are read from the quads instead of being hard-coded. */
+    uint8_t tpl[32]; bool have_a = false, have_b = false;
+    int ua0 = 0, ua1 = 0, ub0 = 0, ub1 = 0, vmin = 0, vmax = 0;
+    unsigned flat_quads = 0;
+    for (uint32_t o = 0; o < t->object_count; ++o) {
         HmbtnModelObject obj;
         if (!hmbtn_model_object(t, o, &obj)) continue;
         size_t at = 12 + (size_t)obj.primitives;
         for (uint32_t j = 0; j < obj.primitive_count; ++j) {
             HmbtnModelPrimitive p;
             if (!hmbtn_model_primitive(t, at, &p)) break;
-            if (p.count == 4 && p.bytes == 32 && p.flags == 0 && p.page == 0x87 && p.clut == 0x3f14) {
-                memcpy(tpl, t->data + at, 32); found = true; break;
+            const size_t here = at; at += p.bytes;
+            if (p.count != 4 || p.bytes != 32 || p.flags != 0) continue;
+            int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN};
+            for (unsigned k = 0; k < 4; ++k) {
+                int32_t v[3]; hmbtn_model_vertex(t, &obj, p.vertex[k], v);
+                for (unsigned a = 0; a < 3; ++a) { if (v[a] < lo[a]) lo[a] = v[a]; if (v[a] > hi[a]) hi[a] = v[a]; }
             }
-            at += p.bytes;
+            if (lo[1] != 0 || hi[1] != 0) continue;
+            ++flat_quads;
+            if (lo[0] != 4800 || hi[0] != 5200 || hi[2] - lo[2] != 400) continue;
+            int umin = 255, umax = 0, vlo = 255, vhi = 0;
+            for (unsigned k = 0; k < 4; ++k) {
+                if (p.uv[k][0] < umin) umin = p.uv[k][0];
+                if (p.uv[k][0] > umax) umax = p.uv[k][0];
+                if (p.uv[k][1] < vlo) vlo = p.uv[k][1];
+                if (p.uv[k][1] > vhi) vhi = p.uv[k][1];
+            }
+            if (lo[2] == -2800 && !have_a) { have_a = true; ua0 = umin; ua1 = umax; vmin = vlo; vmax = vhi; memcpy(tpl, t->data + here, 32); }
+            else if (lo[2] == -2400 && !have_b) { have_b = true; ub0 = umin; ub1 = umax; }
         }
     }
-    if (!found) { printf("Reborn: road branch skipped (no road tile template in this terrain).\n"); return false; }
+    if (!have_a || !have_b) {
+        printf("Reborn: road branch skipped (road quads not found; %u flat quads, a=%d b=%d).\n", flat_quads, have_a, have_b);
+        return false;
+    }
     static const int xs[3] = {4800, 5200, 5600};
     static const int zs[5] = {-2000, -1900, -1600, -1200, -800};
     static const int ys[5] = {0, -40, -40, -120, -120};
@@ -125,8 +148,8 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
         uint8_t *q = pb + ((seg * 2 + col) * 2 + side) * 32;
         memcpy(q, tpl, 32);
         const int len = zs[seg + 1] - zs[seg];
-        int dv = 30 * len / 400; if (dv < 8) dv = 8;
-        const int uL = col ? 31 : 0, uR = col ? 60 : 30, v0 = 88, v1 = 88 + dv;
+        int dv = (vmax - vmin) * len / 400; if (dv < 4) dv = 4;
+        const int uL = col ? ub0 : ua0, uR = col ? ub1 : ua1, v0 = vmin, v1 = vmin + dv;
         /* order: (xR,z0) (xL,z0) (xR,z1) (xL,z1), same winding as the main road */
         const int idx[4] = {seg * 3 + col + 1, seg * 3 + col, (seg + 1) * 3 + col + 1, (seg + 1) * 3 + col};
         const int uu[4] = {uR, uL, uR, uL}, vv[4] = {v0, v0, v1, v1};

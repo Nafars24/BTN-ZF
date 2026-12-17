@@ -215,16 +215,27 @@ int main(void)
     CHECK(instances[0].position[0] == -5000 && instances[0].angle[0] == 1040);
     /* Reborn: the added stone road branch is a valid extra model built from a terrain road quad. */
     {
-        uint8_t road_section[0x2200]={0}; uint8_t *tm=road_section+0x2000;
+        uint8_t road_section[0x2400]={0}; uint8_t *tm=road_section+0x2000;
         hmbtn_write_le32(tm,0x42); hmbtn_write_le32(tm+8,1);
-        hmbtn_write_le32(tm+12,28); hmbtn_write_le32(tm+16,4); hmbtn_write_le32(tm+28,28+32); hmbtn_write_le32(tm+32,1);
-        for(unsigned i=0;i<4;++i) { hmbtn_write_le16(tm+12+28+i*8,(uint16_t)(i*400)); hmbtn_write_le16(tm+12+28+i*8+4,(uint16_t)(i*100)); }
-        uint8_t *q=tm+12+28+32; hmbtn_write_le16(q,0); hmbtn_write_le16(q+2,0x2D01); hmbtn_write_le16(q+6,0x3f14);
-        hmbtn_write_le16(q+10,0x87); for(unsigned i=0;i<4;++i) hmbtn_write_le16(q+24+i*2,(uint16_t)i);
+        const size_t vo=28,po=28+8*8;
+        hmbtn_write_le32(tm+12,(uint32_t)vo); hmbtn_write_le32(tm+16,8); hmbtn_write_le32(tm+28,(uint32_t)po); hmbtn_write_le32(tm+32,2);
+        for(unsigned q=0;q<2;++q) {
+            const int z0=q?-2400:-2800;
+            const int vx[4]={4800,4800,5200,5200}, vz[4]={z0,z0+400,z0,z0+400};
+            for(unsigned i=0;i<4;++i) {
+                uint8_t *v=tm+12+vo+(q*4+i)*8; hmbtn_write_le16(v,(uint16_t)vx[i]); hmbtn_write_le16(v+4,(uint16_t)(int16_t)vz[i]);
+            }
+            uint8_t *pq=tm+12+po+q*32; hmbtn_write_le16(pq,0); hmbtn_write_le16(pq+2,0x2D01); hmbtn_write_le16(pq+6,0x3f14);
+            hmbtn_write_le16(pq+10,0x87);
+            for(unsigned i=0;i<4;++i) {
+                pq[4+i*4]=(uint8_t)(q*30+((i&2)?30:0)); pq[5+i*4]=(uint8_t)(88+((i&1)?31:0));
+                hmbtn_write_le16(pq+24+i*2,(uint16_t)(q*4+i));
+            }
+        }
         for (unsigned i = 0; i < 15; ++i) hmbtn_write_le32(road_section+0x948+i*44,0x8000);
         HmbtnSceneData rs; HmbtnModelInstance ri[HMBTN_SCENE_INSTANCES];
         CHECK(hmbtn_scene_data_open(&rs,road_section,sizeof(road_section),error,sizeof(error)));
-        CHECK(hmbtn_scene_data_add_road(&rs) && rs.extra.data && rs.extra.primitive_count==16 && rs.primitive_capacity==17);
+        CHECK(hmbtn_scene_data_add_road(&rs) && rs.extra.data && rs.extra.primitive_count==16 && rs.primitive_capacity==18);
         CHECK(hmbtn_scene_data_instances(&rs,ri)==2 && ri[0].model==&rs.extra);
         HmbtnModelObject ro; HmbtnModelPrimitive rp; int32_t rv[3];
         CHECK(hmbtn_model_object(&rs.extra,0,&ro) && hmbtn_model_primitive(&rs.extra,12+ro.primitives,&rp));
