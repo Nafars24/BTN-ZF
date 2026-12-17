@@ -64,7 +64,7 @@ void hmbtn_scene_data_tick(HmbtnSceneData *s)
                 s->angle[i][axis] = (uint16_t)((s->angle[i][axis]+s->spin[i][axis])&4095);
 }
 unsigned hmbtn_scene_data_instances(const HmbtnSceneData *s,
-    HmbtnModelInstance instances[HMBTN_SCENE_MODELS+1])
+    HmbtnModelInstance instances[HMBTN_SCENE_INSTANCES])
 {
     unsigned count = 0;
     /* scene_spin_entries runs before scroll_camera_draw; preserve tie ordering. */
@@ -75,6 +75,70 @@ unsigned hmbtn_scene_data_instances(const HmbtnSceneData *s,
         memcpy(instances[count].angle,s->angle[i],sizeof(instances[count].angle));
         ++count;
     }
+    if (s->extra.data) instances[count++] = (HmbtnModelInstance){&s->extra,{0},{0},0,0};
     instances[count++] = (HmbtnModelInstance){&s->terrain,{0},{0},0,0};
     return count;
+}
+
+/* ---- Reborn: stone road branch (area 48) ------------------------------------
+ * The road is a tiny extra TMD built from one real road quad of the area, so it
+ * uses the original stone texture. It follows the terrain profile beside it:
+ * kerb step, kerb top, slope, meadow plateau. */
+static uint8_t road_bytes[2048];
+static void put16(uint8_t *p, int v) { p[0] = (uint8_t)(v & 255); p[1] = (uint8_t)((v >> 8) & 255); }
+bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
+{
+    if (!s || s->extra.data) return false;
+    const HmbtnModel *t = &s->terrain;
+    uint8_t tpl[32]; bool found = false;
+    for (uint32_t o = 0; o < t->object_count && !found; ++o) {
+        HmbtnModelObject obj;
+        if (!hmbtn_model_object(t, o, &obj)) continue;
+        size_t at = 12 + (size_t)obj.primitives;
+        for (uint32_t j = 0; j < obj.primitive_count; ++j) {
+            HmbtnModelPrimitive p;
+            if (!hmbtn_model_primitive(t, at, &p)) break;
+            if (p.count == 4 && p.bytes == 32 && p.flags == 0 && p.page == 0x87 && p.clut == 0x3f14) {
+                memcpy(tpl, t->data + at, 32); found = true; break;
+            }
+            at += p.bytes;
+        }
+    }
+    if (!found) return false;
+    static const int xs[3] = {4800, 5200, 5600};
+    static const int zs[5] = {-2000, -1900, -1600, -1200, -800};
+    static const int ys[5] = {0, -40, -40, -120, -120};
+    enum { NV = 15, NP = 8 };
+    const size_t vert_at = 28, prim_at = vert_at + NV * 8, total = 12 + prim_at + NP * 32;
+    if (total > sizeof(road_bytes)) return false;
+    memset(road_bytes, 0, sizeof(road_bytes));
+    put16(road_bytes, 0x42); put16(road_bytes + 8, 1);
+    uint8_t *tab = road_bytes + 12;
+    put16(tab, (int)vert_at); put16(tab + 4, NV); put16(tab + 16, (int)prim_at); put16(tab + 20, NP);
+    uint8_t *vb = tab + vert_at;
+    for (int zi = 0; zi < 5; ++zi) for (int xi = 0; xi < 3; ++xi) {
+        uint8_t *v = vb + (zi * 3 + xi) * 8;
+        put16(v, xs[xi]); put16(v + 2, ys[zi]); put16(v + 4, zs[zi]);
+    }
+    uint8_t *pb = tab + prim_at;
+    for (int seg = 0; seg < 4; ++seg) for (int col = 0; col < 2; ++col) {
+        uint8_t *q = pb + (seg * 2 + col) * 32;
+        memcpy(q, tpl, 32);
+        const int len = zs[seg + 1] - zs[seg];
+        int dv = 30 * len / 400; if (dv < 8) dv = 8;
+        const int uL = col ? 31 : 0, uR = col ? 60 : 30, v0 = 88, v1 = 88 + dv;
+        /* order: (xR,z0) (xL,z0) (xR,z1) (xL,z1), same winding as the main road */
+        const int idx[4] = {seg * 3 + col + 1, seg * 3 + col, (seg + 1) * 3 + col + 1, (seg + 1) * 3 + col};
+        const int uu[4] = {uR, uL, uR, uL}, vv[4] = {v0, v0, v1, v1};
+        for (int k = 0; k < 4; ++k) {
+            q[4 + k * 4] = (uint8_t)uu[k]; q[5 + k * 4] = (uint8_t)vv[k];
+            put16(q + 24 + k * 2, idx[k]);
+        }
+    }
+    char error[160];
+    HmbtnModel m;
+    if (!hmbtn_model_open(&m, road_bytes, total, error, sizeof(error))) return false;
+    if (m.primitive_count > 16384 - s->primitive_capacity) return false;
+    s->extra = m; s->primitive_capacity += m.primitive_count;
+    return true;
 }

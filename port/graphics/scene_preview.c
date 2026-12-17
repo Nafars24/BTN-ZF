@@ -265,6 +265,7 @@ static bool load_area(HmbtnScenePreview *s, const char *root, unsigned area,
     if (ok) ok = hmbtn_resource_read(root,"A_FILE/00_gf.bin",start,section,size,error,error_size)
         && hmbtn_resource_read(root,"A_FILE/00_gf.bin",texture,bank,bank_size,error,error_size)
         && hmbtn_scene_data_open(&scene,section,size,error,error_size)
+        && (area!=48 || hmbtn_scene_data_add_road(&scene) || true)
         && hmbtn_bank_apply(bank,bank_size,s->atlas,error,error_size);
     HmbtnSceneSlots slots={0};
     if(ok) ok=hmbtn_scene_slots_open(&slots,section,size,s->session->game.weather.today,error,error_size);
@@ -1230,7 +1231,7 @@ bool hmbtn_scene_dump_map(HmbtnScenePreview *s,const char *dir,unsigned area,cha
     if(W<=0 || H<=0 || W>6000 || H>6000) { snprintf(error,error_size,"Area %u picture too large (%dx%d)",area,W,H);return false; }
     uint8_t *canvas=calloc((size_t)W*H,4);
     if(!canvas) { snprintf(error,error_size,"Out of memory");return false; }
-    HmbtnModelInstance instances[HMBTN_SCENE_MODELS+1];
+    HmbtnModelInstance instances[HMBTN_SCENE_INSTANCES];
     const unsigned model_count=hmbtn_scene_data_instances(&s->scene,instances);
     bool ok=true;
     for(int ty=0;ok && ty<H;ty+=120) for(int tx=0;ok && tx<W;tx+=160) {
@@ -1579,7 +1580,7 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             if (count >= 512) { snprintf(error,error_size,"Field sprite capacity exceeded"); return false; }
             actors[count++] = (HmbtnWorldSprite){&s->field_art[art],s->field_atlas,{0},{x,0,z},lift,0};
         }
-        HmbtnModelInstance instances[HMBTN_SCENE_MODELS+1];
+        HmbtnModelInstance instances[HMBTN_SCENE_INSTANCES];
         if(field) for(unsigned i=0;i<HMBTN_FIELD_EFFECTS;++i) if(s->session->field_effects[i].active) {
             const HmbtnFieldEffect *e=&s->session->field_effects[i];
             if(count>=512) { snprintf(error,error_size,"Field effect capacity exceeded");return false; }

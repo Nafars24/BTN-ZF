@@ -11,5 +11,5 @@ mask mask.png
 spawn 110 250
 speed 2
 # masuk dari area 48 di titik F7 ujung jalan batu
-entrance 48 5349 -2040 350
-return 5349 -2040 2
+entrance 48 5200 -900 300
+return 5200 -1000 0

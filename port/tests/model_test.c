@@ -173,7 +173,7 @@ int main(void)
     const size_t other_size = make_model(other_bytes,0x2901);
     other_bytes[76] = 0; other_bytes[77] = 255;
     CHECK(hmbtn_model_open(&other,other_bytes,other_size,error,sizeof(error)));
-    HmbtnModelInstance instances[HMBTN_SCENE_MODELS+1] = {{&model,{0},{0}}, {&other,{0,0,-400},{0}}};
+    HmbtnModelInstance instances[HMBTN_SCENE_INSTANCES] = {{&model,{0},{0}}, {&other,{0,0,-400},{0}}};
     clear_pixels(pixels);
     CHECK(hmbtn_model_render_instances(renderer,instances,2,atlas,&camera,NULL,0,
         pixels,320*240*4,&drawn,error,sizeof(error)));
