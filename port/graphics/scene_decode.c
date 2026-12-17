@@ -70,7 +70,7 @@ unsigned hmbtn_scene_data_instances(const HmbtnSceneData *s,
     /* scene_spin_entries runs before scroll_camera_draw; preserve tie ordering. */
     for (unsigned i = 0; i < HMBTN_SCENE_MODELS; ++i) {
         if (s->flags[i]&0x9000u) continue;
-        instances[count].model = &s->models[i];
+        instances[count] = (HmbtnModelInstance){&s->models[i],{0},{0},0,0}; /* object range must be zero = all objects */
         memcpy(instances[count].position,s->position[i],sizeof(instances[count].position));
         memcpy(instances[count].angle,s->angle[i],sizeof(instances[count].angle));
         ++count;
