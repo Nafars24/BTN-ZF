@@ -47,7 +47,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *,
  * 320x240 frame carries them as alpha-254 markers (see hmbtn_custom_image_draw_marked);
  * hmbtn_hd_compose turns the frame into the 960x720 output. */
 typedef struct HmbtnHdMark { const HmbtnCustomImage *image; int x,y; } HmbtnHdMark;
-enum { HMBTN_HD_MARKS = 64 };
+enum { HMBTN_HD_MARKS = 256 };
 const HmbtnHdMark *hmbtn_model_renderer_marks(const HmbtnModelRenderer *renderer,unsigned *count);
 HmbtnModelRenderer *hmbtn_model_renderer_create(uint32_t primitive_capacity);
 void hmbtn_model_renderer_destroy(HmbtnModelRenderer *renderer);

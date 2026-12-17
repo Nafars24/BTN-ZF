@@ -1,3 +1,4 @@
+#include "world_props.h"
 #include "exploration.h"
 #include "economy.h"
 #include "psx_data.h"
@@ -134,17 +135,19 @@ static bool feed_shop_message(HmbtnSession *s,const HmbtnExplorationFrame *f,cha
     s->intro.player.sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->intro.player.facing,0};
     s->control.mode=0;return true;
 }
+static bool props_blocked(const HmbtnSession *s,const int32_t to[3])
+{ return hmbtn_world_props_blocked(s->area,to,s->game.clock.year,s->game.clock.season,s->game.clock.day); }
 static bool world_blocked(const void *context,const int32_t from[3],const int32_t to[3])
 {
     const HmbtnSession *s=context;
     return hmbtn_village_blocked(&s->village,from,to) || hmbtn_horse_blocked(&s->horse,s->area,from,to) || hmbtn_livestock_blocked(&s->livestock,s->area,from,to)
-        || hmbtn_basket_blocked(&s->game.basket,s->area,from,to);
+        || hmbtn_basket_blocked(&s->game.basket,s->area,from,to) || props_blocked(s,to);
 }
 static bool dog_blocked(const void *context,const int32_t from[3],const int32_t to[3])
 {
     const HmbtnSession *s=context;
     return hmbtn_village_blocked(&s->village,from,to) || hmbtn_horse_blocked(&s->horse,s->area,from,to) || hmbtn_livestock_blocked(&s->livestock,s->area,from,to)
-        || hmbtn_poultry_occupies(&s->poultry,s->area,to) || hmbtn_basket_blocked(&s->game.basket,s->area,from,to);
+        || hmbtn_poultry_occupies(&s->poultry,s->area,to) || hmbtn_basket_blocked(&s->game.basket,s->area,from,to) || props_blocked(s,to);
 }
 static bool pony_blocked(const void *context,const int32_t from[3],const int32_t to[3])
 {

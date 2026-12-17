@@ -1,3 +1,5 @@
+#include "../game/world_props.h"
+#include "../graphics/world_props_art.h"
 #include "../graphics/custom_sprites.h"
 #ifndef HMBTN_BUILD_ID
 #define HMBTN_BUILD_ID "dev"
@@ -115,6 +117,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
             }
         }
         hmbtn_custom_sprites_load(data_root);
+    (void)hmbtn_world_props_load(data_root,"garden");
         { char *pref=SDL_GetPrefPath("btnreborn","BackToNatureReborn");if(pref) { hmbtn_story_set_cache_dir(pref);SDL_free(pref); } }
         save_path=options->save_path ? SDL_strdup(options->save_path) : hmbtn_save_default_path();
         if(!save_path) { SDL_free(data_root);hmbtn_host_close(&host);return 1; }

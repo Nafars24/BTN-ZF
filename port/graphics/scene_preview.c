@@ -33,6 +33,8 @@
 #include "village_art.h"
 #include "hd_layer.h"
 #include "../game/custom_area.h"
+#include "../game/world_props.h"
+#include "world_props_art.h"
 #include "village_talk.h"
 #include "house_control.h"
 #include "farm_action.h"
@@ -1447,6 +1449,16 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
                 hmbtn_custom_sprite(id,actor->facing,actor->sprite.animation,actor->sprite.frame)};
             memcpy(actors[count++].position,actor->position,sizeof(actors[0].position));
             if (actor->marker != 1) hmbtn_new_game_ui_cursor(s->ui,&actors[count++],actor->position,actor->marker == 2);
+        }
+        for(unsigned i=0;i<hmbtn_world_props_count() && count<500;++i) {
+            const HmbtnWorldProp *prop=hmbtn_world_props_get(i);
+            const HmbtnCustomImage *image=hmbtn_world_prop_image(i);
+            const HmbtnFarmClock *clock=&s->session->game.clock;
+            if(!image || prop->area!=s->session->area || !hmbtn_world_prop_active(prop,clock->year,clock->season,clock->day)
+                    || prop->x<s->centre_x-3600 || prop->x>=s->centre_x+3600
+                    || prop->z>s->centre_z+3600 || prop->z<=s->centre_z-3600) continue;
+            actors[count]=(HmbtnWorldSprite){&s->player_animation,s->player_atlas,{0},{prop->x,prop->y,prop->z},0,0,image};
+            ++count;
         }
         if(s->opening && s->session->story.active) for(unsigned i=0;i<HMBTN_STORY_ACTORS;++i) {
             const HmbtnIntroActor *a=&s->session->story.actor[i];
