@@ -992,12 +992,12 @@ const HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *s) { retu
 static void custom_area_check_entrance(HmbtnScenePreview *s)
 {
     HmbtnSession *g=s->session;
-    if(s->carea_active || g->area!=32) return;
+    if(s->carea_active || (s->carea_tried && !s->carea_loaded)) return;
     if(!s->carea_tried) {
         s->carea_tried=true;
-        s->carea_loaded=hmbtn_custom_area_load_default(s->data_root,"hill",&s->carea);
+        s->carea_loaded=hmbtn_custom_area_load_default(s->data_root,"claire_home",&s->carea);
     }
-    if(!s->carea_loaded) return;
+    if(!s->carea_loaded || g->area!=(unsigned)s->carea.entrance_area) return;
     const HmbtnIntroActor *p=&g->intro.player;
     if(!hmbtn_custom_area_at_entrance(&s->carea,g->area,p->position[0],p->position[2])) { s->carea_armed=true;return; }
     if(!s->carea_armed || !g->control.enabled || g->intro.message || g->menu.mode!=HMBTN_MENU_NONE
@@ -1026,7 +1026,13 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     (void)hmbtn_farm_clock_tick(&g->game.clock,false);
     if(g->game.clock.hour>=23) leave=true; /* the rest of the night belongs to the farm: no day rollover in here */
     const unsigned previous_facing=s->carea_facing;
-    const bool moved=hmbtn_custom_area_step(&s->carea,&s->carea_x,&s->carea_y,input.held,&s->carea_facing,&leave);
+    int next_x=s->carea_x,next_y=s->carea_y;
+    bool moved=hmbtn_custom_area_step(&s->carea,&next_x,&next_y,input.held,&s->carea_facing,&leave);
+    if(moved) {
+        const int32_t to[3]={next_x,0,next_y};
+        if(hmbtn_world_props_blocked(HMBTN_CUSTOM_AREA_PROP_ID,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
+        else { s->carea_x=next_x;s->carea_y=next_y; }
+    }
     if(moved) {
         const unsigned walk=s->carea_facing+1u;
         if(s->carea_sprite.animation!=walk) s->carea_sprite=(HmbtnAnimationPlayer){(uint16_t)walk,0,0};
@@ -1057,9 +1063,34 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         s->carea_key=key;
     }
     memset(s->pixels,0,FRAME_BYTES); /* alpha 0 = show the HD backdrop */
-    if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,s->carea_x/HMBTN_HD_SCALE,
-            s->carea_y/HMBTN_HD_SCALE,4096,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
-    hmbtn_hd_compose_base(s->pixels,NULL,0,s->carea_base,s->hd_pixels);
+    /* Props and the player, back to front by feet height; props use backdrop pixels in x and z. */
+    HmbtnHdMark marks[HMBTN_HD_MARKS];unsigned mark_count=0;
+    struct { int y;int prop; } order[HMBTN_WORLD_PROPS_MAX+1];unsigned order_count=0;
+    for(unsigned i=0;i<hmbtn_world_props_count();++i) {
+        const HmbtnWorldProp *prop=hmbtn_world_props_get(i);
+        if(prop->area!=HMBTN_CUSTOM_AREA_PROP_ID || !hmbtn_world_prop_image(i)
+                || !hmbtn_world_prop_active(prop,clock->year,clock->season,clock->day)) continue;
+        unsigned at=order_count++;
+        while(at && order[at-1].y>prop->z) { order[at]=order[at-1];--at; }
+        order[at].y=prop->z;order[at].prop=(int)i;
+    }
+    bool player_done=false;
+    for(unsigned n=0;n<=order_count;++n) {
+        if(!player_done && (n==order_count || order[n].y>s->carea_y)) {
+            player_done=true;
+            if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,s->carea_x/HMBTN_HD_SCALE,
+                    s->carea_y/HMBTN_HD_SCALE,4096,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
+        }
+        if(n==order_count) break;
+        const HmbtnWorldProp *prop=hmbtn_world_props_get((unsigned)order[n].prop);
+        const HmbtnCustomImage *image=hmbtn_world_prop_image((unsigned)order[n].prop);
+        const int fx=prop->x/HMBTN_HD_SCALE,fy=prop->z/HMBTN_HD_SCALE;
+        if(image->hd && mark_count<HMBTN_HD_MARKS) {
+            hmbtn_custom_image_draw_marked(image,fx,fy,s->pixels,320,240);
+            marks[mark_count++]=(HmbtnHdMark){image,fx,fy};
+        } else hmbtn_custom_image_draw(image,fx,fy,s->pixels,320,240);
+    }
+    hmbtn_hd_compose_base(s->pixels,marks,mark_count,s->carea_base,s->hd_pixels);
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const unsigned a=s->carea.foreground[i*4+3];
         if(!a) continue;

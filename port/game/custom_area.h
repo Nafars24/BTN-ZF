@@ -8,6 +8,8 @@
  * a walk mask and a few points, described by area.txt in assets/custom_areas/<name>/.
  * Coordinates are backdrop pixels (HMBTN_AREA_W x HMBTN_AREA_H); the low-resolution frame
  * is one third of that, so characters keep the original look while the world is HD. */
+/* World props with this area number are placed in the custom area (x, z = backdrop pixels). */
+enum { HMBTN_CUSTOM_AREA_PROP_ID = 240 };
 enum { HMBTN_AREA_W = 960, HMBTN_AREA_H = 720, HMBTN_AREA_TIMES = 4 };
 enum { HMBTN_AREA_DAWN, HMBTN_AREA_DAY, HMBTN_AREA_DUSK, HMBTN_AREA_NIGHT };
 enum { HMBTN_MASK_BLOCKED = 0, HMBTN_MASK_WALK = 128, HMBTN_MASK_EXIT = 255 };

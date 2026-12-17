@@ -3,11 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-static uint8_t *load_rgba(const char *dir,const char *file,bool gray)
+static uint8_t *load_rgba(const char *const *roots,unsigned count,const char *name,const char *file,bool gray)
 {
-    char path[512];SDL_snprintf(path,sizeof(path),"%s/%s",dir,file);
-    SDL_Surface *s=SDL_LoadPNG(path);
-    if(!s) { SDL_Log("Custom area: cannot load %s",path);return NULL; }
+    /* Your own pictures (made from your disc) may sit in an earlier root than the area.txt that names them. */
+    char path[512];SDL_Surface *s=NULL;
+    for(unsigned r=0;r<count && !s;++r) {
+        if(!roots[r]) continue;
+        SDL_snprintf(path,sizeof(path),"%s/custom_areas/%s/%s",roots[r],name,file);
+        s=SDL_LoadPNG(path);
+    }
+    if(!s) { SDL_Log("Custom area: cannot find %s/%s",name,file);return NULL; }
     SDL_Surface *c=SDL_ConvertSurface(s,SDL_PIXELFORMAT_RGBA32);SDL_DestroySurface(s);
     if(!c) return NULL;
     if(c->w!=HMBTN_AREA_W || c->h!=HMBTN_AREA_H) {
@@ -37,9 +42,9 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         char *z=SDL_malloc(size+1);memcpy(z,text,size);z[size]=0;SDL_free(text);
         const bool ok=hmbtn_custom_area_parse(z,area);SDL_free(z);
         if(!ok) { SDL_Log("Custom area %s: bad area.txt",path);continue; }
-        area->mask=load_rgba(dir,area->mask_file,true);
-        for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(dir,area->file[i],false);
-        if(area->foreground_file[0]) area->foreground=load_rgba(dir,area->foreground_file,false);
+        area->mask=load_rgba(roots,count,name,area->mask_file,true);
+        for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false);
+        if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false);
         if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
         SDL_Log("Custom area '%s' loaded from %s",area->name,dir);
         return true;

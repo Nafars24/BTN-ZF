@@ -21,3 +21,17 @@ prop hedge.png 48 2900 3000 130
 prop lot_empty.png 48 4400 4700 0 until 1 2 5
 prop lot_frame.png 48 4400 4700 300 from 1 2 5 until 1 2 10
 prop house_claire.png 48 4400 4700 300 from 1 2 10
+
+# ===== Area baru rumah Claire (area 240): x z = piksel gambar latar 960x720, radius tabrak dalam piksel =====
+prop bed_pink.png 240 330 610 55
+prop bed_mixed.png 240 560 650 55
+prop flowers_pink.png 240 200 560 0 seasons PU
+prop flowers_orange.png 240 200 560 0 seasons F
+prop flowers_blue.png 240 450 690 0 seasons PU
+prop flowers_orange.png 240 450 690 0 seasons F
+prop flowers_pink.png 240 760 640 0 seasons PU
+prop flowers_orange.png 240 760 640 0 seasons F
+prop bench.png 240 300 150 45
+prop lot_empty.png 240 700 330 0 until 1 2 5
+prop lot_frame.png 240 700 330 90 from 1 2 5 until 1 2 10
+prop house_claire.png 240 700 330 90 from 1 2 10
