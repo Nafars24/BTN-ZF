@@ -1,12 +1,12 @@
 # Area rumah Claire (di ujung jalan batu penginapan, area 48).
-# Gambar latar v2_dawn/day/dusk/night.png (versi baru, jalan diturunkan) buatan sendiri dari render peta aslimu (lokal, tidak di GitHub);
+# Gambar latar v3_dawn/day/dusk/night.png (versi baru, jalan diturunkan) buatan sendiri dari render peta aslimu (lokal, tidak di GitHub);
 # gambar placeholder di sini dipakai kalau file lokal belum ada. Letakkan gambarmu di
 # %APPDATA%\btnreborn\BackToNatureReborn\data\custom_areas\claire_home\
 name claire_home
-backdrop dawn v2_dawn.png
-backdrop day v2_day.png
-backdrop dusk v2_dusk.png
-backdrop night v2_night.png
+backdrop dawn v3_dawn.png
+backdrop day v3_day.png
+backdrop dusk v3_dusk.png
+backdrop night v3_night.png
 mask mask.png
 spawn 850 600
 speed 2
