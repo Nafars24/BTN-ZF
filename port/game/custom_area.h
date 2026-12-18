@@ -13,11 +13,14 @@ enum { HMBTN_CUSTOM_AREA_PROP_ID = 240 };
 enum { HMBTN_AREA_W = 960, HMBTN_AREA_H = 720, HMBTN_AREA_TIMES = 4 };
 enum { HMBTN_AREA_DAWN, HMBTN_AREA_DAY, HMBTN_AREA_DUSK, HMBTN_AREA_NIGHT };
 enum { HMBTN_MASK_BLOCKED = 0, HMBTN_MASK_WALK = 128, HMBTN_MASK_EXIT = 255 };
+static inline int hmbtn_area_w_(int w) { return w>0 ? w : 960; }
+static inline int hmbtn_area_h_(int h) { return h>0 ? h : 720; }
 typedef struct HmbtnCustomArea {
     char name[32];
     char file[HMBTN_AREA_TIMES][64];   /* backdrop file per time of day */
     char mask_file[64],foreground_file[64];
     int spawn_x,spawn_y,speed;
+    int width,height;                   /* backdrop size in pixels (default 960x720); larger areas scroll */
     int entrance_area,entrance_x,entrance_z,entrance_radius;
     int return_x,return_z,return_facing;
     int prop_area;                      /* world props with this area id belong to this area (default 240) */

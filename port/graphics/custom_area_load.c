@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static uint8_t *load_rgba(const char *const *roots,unsigned count,const char *name,const char *file,bool gray)
+static uint8_t *load_rgba(const char *const *roots,unsigned count,const char *name,const char *file,bool gray,int aw,int ah)
 {
     /* Your own pictures (made from your disc) may sit in an earlier root than the area.txt that names them. */
     char path[512];SDL_Surface *s=NULL;
@@ -15,14 +15,14 @@ static uint8_t *load_rgba(const char *const *roots,unsigned count,const char *na
     if(!s) { SDL_Log("Custom area: cannot find %s/%s",name,file);return NULL; }
     SDL_Surface *c=SDL_ConvertSurface(s,SDL_PIXELFORMAT_RGBA32);SDL_DestroySurface(s);
     if(!c) return NULL;
-    if(c->w!=HMBTN_AREA_W || c->h!=HMBTN_AREA_H) {
-        SDL_Log("Custom area: %s must be %dx%d (is %dx%d)",path,HMBTN_AREA_W,HMBTN_AREA_H,c->w,c->h);
+    if(c->w!=aw || c->h!=ah) {
+        SDL_Log("Custom area: %s must be %dx%d (is %dx%d)",path,aw,ah,c->w,c->h);
         SDL_DestroySurface(c);return NULL;
     }
-    const size_t pixels=(size_t)HMBTN_AREA_W*HMBTN_AREA_H;
+    const size_t pixels=(size_t)aw*(size_t)ah;
     uint8_t *out=malloc(pixels*(gray ? 1 : 4));
     if(out) for(size_t i=0;i<pixels;++i) {
-        const uint8_t *p=(const uint8_t *)c->pixels+(size_t)(i/HMBTN_AREA_W)*c->pitch+(i%HMBTN_AREA_W)*4;
+        const uint8_t *p=(const uint8_t *)c->pixels+(size_t)(i/(size_t)aw)*c->pitch+(i%(size_t)aw)*4;
         if(gray) out[i]=p[3]<128 ? 0 : p[0]; /* transparent = blocked */
         else memcpy(out+i*4,p,4);
     }
@@ -42,9 +42,9 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         char *z=SDL_malloc(size+1);memcpy(z,text,size);z[size]=0;SDL_free(text);
         const bool ok=hmbtn_custom_area_parse(z,area);SDL_free(z);
         if(!ok) { SDL_Log("Custom area %s: bad area.txt",path);continue; }
-        area->mask=load_rgba(roots,count,name,area->mask_file,true);
-        for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false);
-        if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false);
+        area->mask=load_rgba(roots,count,name,area->mask_file,true,area->width,area->height);
+        for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false,area->width,area->height);
+        if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
         if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
         SDL_Log("Custom area '%s' loaded from %s",area->name,dir);
         return true;

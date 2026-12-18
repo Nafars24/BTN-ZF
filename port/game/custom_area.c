@@ -11,7 +11,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
 {
     if(!text || !a) return false;
     memset(a,0,sizeof(*a));
-    a->speed=4;a->prop_area=HMBTN_CUSTOM_AREA_PROP_ID;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
+    a->width=HMBTN_AREA_W;a->height=HMBTN_AREA_H;a->speed=4;a->prop_area=HMBTN_CUSTOM_AREA_PROP_ID;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
     static const char *times[HMBTN_AREA_TIMES]={"dawn","day","dusk","night"};
     char line[256];const char *p=text;
     while(*p) {
@@ -30,6 +30,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"foreground")) copy(a->foreground_file,sizeof(a->foreground_file),arg);
         else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
         else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
+        else if(!strcmp(key,"size") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->width=v[0]<HMBTN_AREA_W ? HMBTN_AREA_W : v[0]>3840 ? 3840 : v[0];a->height=v[1]<HMBTN_AREA_H ? HMBTN_AREA_H : v[1]>2160 ? 2160 : v[1]; }
         else if(!strcmp(key,"props") && sscanf(line,"%*s %d",&v[0])==1) a->prop_area=v[0];
         else if(!strcmp(key,"parent") && sscanf(line,"%*s %31s %d %d",name2,&v[0],&v[1])==3) { copy(a->parent,sizeof(a->parent),name2);a->parent_x=v[0];a->parent_y=v[1]; }
         else if(!strcmp(key,"door") && sscanf(line,"%*s %d %d %d %31s",&v[0],&v[1],&v[2],name2)==4) { a->door_x=v[0];a->door_y=v[1];a->door_radius=v[2];copy(a->door_target,sizeof(a->door_target),name2); }
@@ -67,8 +68,8 @@ bool hmbtn_custom_area_step(const HmbtnCustomArea *a,int *x,int *y,uint32_t held
     const int tries[3][2]={{dx,dy},{dx,0},{0,dy}};
     for(int i=0;i<3;++i) {
         const int nx=*x+tries[i][0],ny=*y+tries[i][1];
-        if((!tries[i][0] && !tries[i][1]) || nx<0 || ny<0 || nx>=HMBTN_AREA_W || ny>=HMBTN_AREA_H) continue;
-        const uint8_t m=a->mask ? a->mask[(size_t)ny*HMBTN_AREA_W+nx] : HMBTN_MASK_WALK;
+        if((!tries[i][0] && !tries[i][1]) || nx<0 || ny<0 || nx>=hmbtn_area_w_(a->width) || ny>=hmbtn_area_h_(a->height)) continue;
+        const uint8_t m=a->mask ? a->mask[(size_t)ny*(size_t)hmbtn_area_w_(a->width)+(size_t)nx] : HMBTN_MASK_WALK;
         if(m<HMBTN_MASK_WALK) continue;
         *x=nx;*y=ny;
         if(exit && m==HMBTN_MASK_EXIT) *exit=true;
@@ -95,7 +96,7 @@ void hmbtn_custom_area_blend(const HmbtnCustomArea *a,const float weights[HMBTN_
 {
     float use[HMBTN_AREA_TIMES],total=0;
     for(int i=0;i<HMBTN_AREA_TIMES;++i) { use[i]=a->rgba[i] ? weights[i] : 0;total+=use[i]; }
-    const size_t pixels=(size_t)HMBTN_AREA_W*HMBTN_AREA_H;
+    const size_t pixels=(size_t)hmbtn_area_w_(a->width)*(size_t)hmbtn_area_h_(a->height);
     if(total<=0) { /* nothing matching: fall back to day, then to any picture */
         for(int i=0;i<HMBTN_AREA_TIMES;++i) use[i]=0;
         int pick=a->rgba[HMBTN_AREA_DAY] ? HMBTN_AREA_DAY : -1;

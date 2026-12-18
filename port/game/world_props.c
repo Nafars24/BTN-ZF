@@ -32,6 +32,7 @@ unsigned hmbtn_world_props_parse(const char *text,HmbtnWorldProp *out,unsigned c
             rest+=adv;
             int y,s,d,a=0;char letters[16];
             if(!strcmp(word,"y") && sscanf(rest,"%d%n",&y,&a)==1) prop.y=y;
+            else if(!strcmp(word,"door")) { prop.door_only=true;a=0; }
             else if(!strcmp(word,"seasons") && sscanf(rest,"%15s%n",letters,&a)==1) {
                 prop.seasons=0;
                 for(const char *c=letters;*c;++c) prop.seasons|=*c=='S' ? 1u : *c=='P' ? 1u : *c=='U' ? 2u
@@ -58,8 +59,11 @@ void hmbtn_world_props_set(const HmbtnWorldProp *props,unsigned count)
 unsigned hmbtn_world_props_count(void) { return g_count; }
 const HmbtnWorldProp *hmbtn_world_props_get(unsigned i) { return i<g_count ? &g_props[i] : NULL; }
 
+static bool g_door_open;
+void hmbtn_world_props_set_door_open(bool open) { g_door_open=open; }
 bool hmbtn_world_prop_active(const HmbtnWorldProp *p,unsigned year,unsigned season,unsigned day)
 {
+    if(p->door_only && !g_door_open) return false;
     if(!(p->seasons&(1u<<(season&3u)))) return false;
     const int now=(int)hmbtn_world_props_day_index(year,season&3u,day);
     return (p->from<0 || now>=p->from) && (p->until<0 || now<p->until);
