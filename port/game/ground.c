@@ -29,6 +29,10 @@ bool hmbtn_ground_find(const HmbtnModel *m, const int32_t pos[3],
     uint16_t mask, unsigned tolerance, HmbtnGroundHit *hit)
 {
     if (!m || !m->data || !pos || !hit) return false;
+    if (m->overlay && m->overlay->data) {
+        /* Extra geometry (the area-48 road) is walkable regardless of ordering flags. */
+        if (hmbtn_ground_find(m->overlay,pos,0,tolerance+64,hit)) return true;
+    }
     for(unsigned axis=0;axis<3;++axis) if(pos[axis]<-32768 || pos[axis]>32767) return false;
     /* The original's multi-object centre table starts with a signed clip word. */
     const size_t centres = 12+(size_t)m->object_count*28;

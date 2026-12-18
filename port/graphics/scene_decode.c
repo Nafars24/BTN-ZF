@@ -170,7 +170,9 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
     HmbtnModel m;
     if (!hmbtn_model_open(&m, road_bytes, total, error, sizeof(error))) return false;
     if (m.primitive_count > 16384 - s->primitive_capacity) return false;
-    s->extra = m; s->primitive_capacity += m.primitive_count;
+    static HmbtnModel road_model;
+    road_model = m;
+    s->extra = m; s->terrain.overlay = &road_model; s->primitive_capacity += m.primitive_count;
     printf("Reborn: road branch added to area 48 (%u primitives).\n", (unsigned)m.primitive_count);
     return true;
 }

@@ -13,6 +13,7 @@ typedef struct HmbtnModel {
     uint32_t object_count, primitive_count;
     const uint8_t *morph_from, *morph_to; /* Validated first-object vertex arrays. */
     unsigned morph_step, morph_steps;
+    const struct HmbtnModel *overlay; /* Extra walkable geometry checked first (static storage). */
 } HmbtnModel;
 
 typedef struct HmbtnModelObject {
