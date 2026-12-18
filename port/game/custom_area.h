@@ -20,6 +20,9 @@ typedef struct HmbtnCustomArea {
     int spawn_x,spawn_y,speed;
     int entrance_area,entrance_x,entrance_z,entrance_radius;
     int return_x,return_z,return_facing;
+    int prop_area;                      /* world props with this area id belong to this area (default 240) */
+    char parent[32];int parent_x,parent_y; /* leaving through the exit zone goes to this custom area (backdrop pixels) */
+    char door_target[32];int door_x,door_y,door_radius; /* walking into this spot enters another custom area */
     /* filled by the host loader */
     uint8_t *rgba[HMBTN_AREA_TIMES];    /* HMBTN_AREA_W*HMBTN_AREA_H*4, NULL if the file is absent */
     uint8_t *foreground;                /* optional, same size, drawn over characters */

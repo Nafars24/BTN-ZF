@@ -27,11 +27,13 @@ prop house_claire.png 48 4400 4700 300 from 1 2 10
 # PREVIEW: rumah langsung ada. Aktifkan lagi jadwal bangun dengan menghapus tanda # dan menambah "from 1 2 10" pada rumah/kotak surat/jemuran.
 # prop lot_empty.png 240 855 438 0 until 1 2 5
 # prop lot_frame.png 240 855 438 110 from 1 2 5 until 1 2 10
-prop g_bed_top.png 240 135 218 0
 prop g_shed.png 240 360 235 60
 prop g_laundry.png 240 591 223 30
-prop g_fence_a.png 240 266 410 0
-prop g_house.png 240 855 518 115
+prop g_house.png 240 855 518 0
 prop g_mailbox.png 240 630 442 12
-prop g_barrel.png 240 585 353 12
+prop g_barrel.png 240 590 368 12
+prop g_bench.png 240 443 328 40
 prop g_bed_1.png 240 114 712 40
+# pohon asli dari render game (file tree_orig.png / tree_orig_m.png ada di folder lokalmu, tidak di GitHub)
+prop tree_orig_m.png 240 115 262 20
+prop tree_orig.png 240 800 125 20

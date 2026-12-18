@@ -77,7 +77,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base;int carea_key;
+    uint8_t *carea_base;int carea_key;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -1004,6 +1004,7 @@ static void custom_area_check_entrance(HmbtnScenePreview *s)
     if(!s->carea_armed || !g->control.enabled || g->intro.message || g->menu.mode!=HMBTN_MENU_NONE
         || g->story.active) return;
     s->carea_active=true;s->carea_armed=false;s->carea_key=-1;
+    s->carea_ret_x=s->carea.return_x;s->carea_ret_z=s->carea.return_z;s->carea_ret_facing=(int)s->carea.return_facing;
     s->carea_x=s->carea.spawn_x;s->carea_y=s->carea.spawn_y;s->carea_facing=2;
     s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
     s->dirty=true;
@@ -1014,11 +1015,22 @@ static void custom_area_leave(HmbtnScenePreview *s)
     HmbtnSession *g=s->session;
     HmbtnIntroActor *p=&g->intro.player;
     s->carea_active=false;
-    p->position[0]=s->carea.return_x;p->position[2]=s->carea.return_z;
-    p->facing=s->carea.return_facing;
+    p->position[0]=s->carea_ret_x;p->position[2]=s->carea_ret_z;
+    p->facing=(unsigned)s->carea_ret_facing;
     p->sprite=(HmbtnAnimationPlayer){0,(uint16_t)p->facing,0};
     memcpy(g->intro.camera,p->position,sizeof(g->intro.camera));
     s->dirty=true;
+}
+static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y)
+{
+    HmbtnCustomArea next;memset(&next,0,sizeof(next));
+    if(!hmbtn_custom_area_load_default(s->data_root,name,&next)) { SDL_Log("Custom area '%s' could not be loaded",name);hmbtn_custom_area_free(&next);return false; }
+    hmbtn_custom_area_free(&s->carea);
+    s->carea=next;s->carea_key=-1;
+    s->carea_x=x>=0 ? x : s->carea.spawn_x;s->carea_y=x>=0 ? y : s->carea.spawn_y;
+    s->dirty=true;
+    SDL_Log("Custom area '%s' entered",name);
+    return true;
 }
 static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *error,size_t size)
 {
@@ -1031,16 +1043,27 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     bool moved=hmbtn_custom_area_step(&s->carea,&next_x,&next_y,input.held,&s->carea_facing,&leave);
     if(moved) {
         const int32_t to[3]={next_x,0,next_y};
-        if(hmbtn_world_props_blocked(HMBTN_CUSTOM_AREA_PROP_ID,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
+        if(hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
         else { s->carea_x=next_x;s->carea_y=next_y; }
     }
     if(moved) {
-        const unsigned walk=s->carea_facing+1u;
+        const unsigned walk=s->carea_facing+((input.held&HMBTN_PAD_CIRCLE) ? 6u : 1u);
         if(s->carea_sprite.animation!=walk) s->carea_sprite=(HmbtnAnimationPlayer){(uint16_t)walk,0,0};
         if(!hmbtn_animation_tick(&s->player_animation,&s->carea_sprite,error,size)) return false;
     } else if(s->carea_sprite.animation!=0 || previous_facing!=s->carea_facing)
         s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
     s->dirty=true;
+    if(leave && s->carea.parent[0] && g->game.clock.hour<23) {
+        char name[32];snprintf(name,sizeof(name),"%s",s->carea.parent);
+        const int px=s->carea.parent_x,py=s->carea.parent_y;
+        if(custom_area_switch(s,name,px,py)) leave=false;
+    } else if(!leave && s->carea.door_target[0]) {
+        const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
+        if(dx*dx+dy*dy<=s->carea.door_radius*s->carea.door_radius) {
+            char name[32];snprintf(name,sizeof(name),"%s",s->carea.door_target);
+            (void)custom_area_switch(s,name,-1,-1);
+        }
+    }
     if(leave) custom_area_leave(s);
     return hmbtn_title_audio_pump(&s->audio,error,size);
 }
@@ -1069,7 +1092,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     struct { int y;int prop; } order[HMBTN_WORLD_PROPS_MAX+1];unsigned order_count=0;
     for(unsigned i=0;i<hmbtn_world_props_count();++i) {
         const HmbtnWorldProp *prop=hmbtn_world_props_get(i);
-        if(prop->area!=HMBTN_CUSTOM_AREA_PROP_ID || !hmbtn_world_prop_image(i)
+        if(prop->area!=(unsigned)s->carea.prop_area || !hmbtn_world_prop_image(i)
                 || !hmbtn_world_prop_active(prop,clock->year,clock->season,clock->day)) continue;
         unsigned at=order_count++;
         while(at && order[at-1].y>prop->z) { order[at]=order[at-1];--at; }

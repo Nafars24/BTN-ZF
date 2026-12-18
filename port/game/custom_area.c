@@ -11,7 +11,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
 {
     if(!text || !a) return false;
     memset(a,0,sizeof(*a));
-    a->speed=2;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
+    a->speed=4;a->prop_area=HMBTN_CUSTOM_AREA_PROP_ID;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
     static const char *times[HMBTN_AREA_TIMES]={"dawn","day","dusk","night"};
     char line[256];const char *p=text;
     while(*p) {
@@ -30,6 +30,9 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"foreground")) copy(a->foreground_file,sizeof(a->foreground_file),arg);
         else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
         else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
+        else if(!strcmp(key,"props") && sscanf(line,"%*s %d",&v[0])==1) a->prop_area=v[0];
+        else if(!strcmp(key,"parent") && sscanf(line,"%*s %31s %d %d",name2,&v[0],&v[1])==3) { copy(a->parent,sizeof(a->parent),name2);a->parent_x=v[0];a->parent_y=v[1]; }
+        else if(!strcmp(key,"door") && sscanf(line,"%*s %d %d %d %31s",&v[0],&v[1],&v[2],name2)==4) { a->door_x=v[0];a->door_y=v[1];a->door_radius=v[2];copy(a->door_target,sizeof(a->door_target),name2); }
         else if(!strcmp(key,"entrance") && sscanf(line,"%*s %d %d %d %d",&v[0],&v[1],&v[2],&v[3])==4) {
             a->entrance_area=v[0];a->entrance_x=v[1];a->entrance_z=v[2];a->entrance_radius=v[3];
         }
@@ -58,7 +61,9 @@ bool hmbtn_custom_area_step(const HmbtnCustomArea *a,int *x,int *y,uint32_t held
     if(held&HMBTN_PAD_UP) { dx+=2;dy-=1;if(facing) *facing=2; }
     if(exit) *exit=false;
     if(!dx && !dy) return false;
-    dx*=a->speed;dy*=a->speed;
+    /* Same ratio as the original: run (circle) moves 73 per tick, walk 41. */
+    const int sp=(held&HMBTN_PAD_CIRCLE) ? a->speed*73/41 : a->speed;
+    dx*=sp;dy*=sp;
     const int tries[3][2]={{dx,dy},{dx,0},{0,dy}};
     for(int i=0;i<3;++i) {
         const int nx=*x+tries[i][0],ny=*y+tries[i][1];

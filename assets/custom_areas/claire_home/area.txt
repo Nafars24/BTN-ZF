@@ -9,7 +9,8 @@ backdrop dusk v3_dusk.png
 backdrop night v3_night.png
 mask mask.png
 spawn 850 600
-speed 2
+speed 4
 # masuk dari area 48 di titik F7 ujung jalan batu
+door 900 505 30 claire_house
 entrance 48 5200 -900 300
 return 5200 -1000 0
