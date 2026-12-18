@@ -95,7 +95,7 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
      * page, palette and UV window are read from the quads instead of being hard-coded. */
     uint8_t tpl[32]; bool have_a = false, have_b = false;
     int ua0 = 0, ua1 = 0, ub0 = 0, ub1 = 0, vmin = 0, vmax = 0;
-    unsigned flat_quads = 0;
+    unsigned flat_quads = 0; int base_y = 0;
     for (uint32_t o = 0; o < t->object_count; ++o) {
         HmbtnModelObject obj;
         if (!hmbtn_model_object(t, o, &obj)) continue;
@@ -110,9 +110,10 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
                 int32_t v[3]; hmbtn_model_vertex(t, &obj, p.vertex[k], v);
                 for (unsigned a = 0; a < 3; ++a) { if (v[a] < lo[a]) lo[a] = v[a]; if (v[a] > hi[a]) hi[a] = v[a]; }
             }
-            if (lo[1] != 0 || hi[1] != 0) continue;
+            if (lo[1] != hi[1] || hi[0] - lo[0] != 400 || hi[2] - lo[2] != 400) continue;
             ++flat_quads;
-            if (lo[0] != 4800 || hi[0] != 5200 || hi[2] - lo[2] != 400) continue;
+            if (flat_quads <= 40) printf("Reborn: quad obj %u x %d..%d y %d z %d..%d page %04x clut %04x\n", (unsigned)o, lo[0], hi[0], lo[1], lo[2], hi[2], p.page, p.clut);
+            if (lo[0] != 4800) continue;
             int umin = 255, umax = 0, vlo = 255, vhi = 0;
             for (unsigned k = 0; k < 4; ++k) {
                 if (p.uv[k][0] < umin) umin = p.uv[k][0];
@@ -120,7 +121,7 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
                 if (p.uv[k][1] < vlo) vlo = p.uv[k][1];
                 if (p.uv[k][1] > vhi) vhi = p.uv[k][1];
             }
-            if (lo[2] == -2800 && !have_a) { have_a = true; ua0 = umin; ua1 = umax; vmin = vlo; vmax = vhi; memcpy(tpl, t->data + here, 32); }
+            if (lo[2] == -2800 && !have_a) { have_a = true; base_y = lo[1]; ua0 = umin; ua1 = umax; vmin = vlo; vmax = vhi; memcpy(tpl, t->data + here, 32); }
             else if (lo[2] == -2400 && !have_b) { have_b = true; ub0 = umin; ub1 = umax; }
         }
     }
@@ -141,7 +142,7 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
     uint8_t *vb = tab + vert_at;
     for (int zi = 0; zi < 5; ++zi) for (int xi = 0; xi < 3; ++xi) {
         uint8_t *v = vb + (zi * 3 + xi) * 8;
-        put16(v, xs[xi]); put16(v + 2, ys[zi]); put16(v + 4, zs[zi]);
+        put16(v, xs[xi]); put16(v + 2, ys[zi] + base_y); put16(v + 4, zs[zi]);
     }
     uint8_t *pb = tab + prim_at;
     for (int seg = 0; seg < 4; ++seg) for (int col = 0; col < 2; ++col) for (int side = 0; side < 2; ++side) {
