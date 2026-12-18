@@ -23,4 +23,4 @@ prop lot_frame.png 48 4400 4700 300 from 1 2 5 until 1 2 10
 prop house_claire.png 48 4400 4700 300 from 1 2 10
 
 # ===== Area baru rumah Claire (area 240): seluruh pemandangan ada di gambar latar v6_*.png (hasil Gemini); hanya gambar pintu terbuka yang jadi prop =====
-prop g_door_open.png 240 801 316 0 door
+# (tidak ada prop di area ini; pintu terbuka ada di custom_areas/claire_home/door_open.png)

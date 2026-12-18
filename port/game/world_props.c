@@ -61,6 +61,7 @@ const HmbtnWorldProp *hmbtn_world_props_get(unsigned i) { return i<g_count ? &g_
 
 static bool g_door_open;
 void hmbtn_world_props_set_door_open(bool open) { g_door_open=open; }
+bool hmbtn_world_props_door_open(void) { return g_door_open; }
 bool hmbtn_world_prop_active(const HmbtnWorldProp *p,unsigned year,unsigned season,unsigned day)
 {
     if(p->door_only && !g_door_open) return false;

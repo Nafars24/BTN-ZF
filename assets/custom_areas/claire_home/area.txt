@@ -8,6 +8,8 @@ backdrop day v6_day.png
 backdrop dusk v6_dusk.png
 backdrop night v6_night.png
 mask mask.png
+props 242
+dooropen door_open.png
 spawn 880 545
 speed 4
 # masuk dari area 48 di titik F7 ujung jalan batu

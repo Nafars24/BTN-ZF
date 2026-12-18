@@ -44,6 +44,7 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         if(!ok) { SDL_Log("Custom area %s: bad area.txt",path);continue; }
         area->mask=load_rgba(roots,count,name,area->mask_file,true,area->width,area->height);
         for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false,area->width,area->height);
+        if(area->dooropen_file[0]) area->dooropen=load_rgba(roots,count,name,area->dooropen_file,false,area->width,area->height);
         if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
         if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
         SDL_Log("Custom area '%s' loaded from %s",area->name,dir);

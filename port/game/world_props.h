@@ -23,6 +23,7 @@ unsigned hmbtn_world_props_count(void);
 const HmbtnWorldProp *hmbtn_world_props_get(unsigned index);
 unsigned hmbtn_world_props_day_index(unsigned year,unsigned season,unsigned day /* 0-based */);
 void hmbtn_world_props_set_door_open(bool open);
+bool hmbtn_world_props_door_open(void);
 bool hmbtn_world_prop_active(const HmbtnWorldProp *prop,unsigned year,unsigned season,unsigned day /* 0-based */);
 bool hmbtn_world_props_blocked(unsigned area,const int32_t to[3],unsigned year,unsigned season,unsigned day);
 /* Host loader: reads assets/custom_props/<set>/props.txt and the PNGs it names. Returns props loaded. */

@@ -1171,6 +1171,12 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         if(!a) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.foreground[src+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
     }
+    if(s->carea.dooropen && hmbtn_world_props_door_open()) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
+        const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;
+        const unsigned al=s->carea.dooropen[src+3];
+        if(!al) continue;
+        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->hd_pixels[i*4+c]*(255-al)+127)/255);
+    }
     if(s->carea_fade>0.0f) {
         const unsigned keep=(unsigned)((1.0f-(s->carea_fade>1.0f ? 1.0f : s->carea_fade))*256.0f);
         for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->hd_pixels[i*4+c]*keep)>>8);
