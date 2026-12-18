@@ -11,6 +11,7 @@ on:
     paths:
       - 'port/**'
       - 'src/**'
+      - 'assets/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
       - '.github/workflows/latest.yml'
