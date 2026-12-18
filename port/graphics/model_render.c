@@ -294,11 +294,13 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
                 DrawPolygon poly = {0};
                 if (!hmbtn_model_primitive(m,at,&poly.primitive)) return false;
                 at += poly.primitive.bytes;
-                bool visible = true;
+                bool visible = true, cut_inside = item->cut[1] > item->cut[0];
                 int32_t sum_z = 0;
                 for (unsigned k = 0; k < poly.primitive.count; ++k) {
                     int32_t position[3];
                     hmbtn_model_vertex(m,&object,poly.primitive.vertex[k],position);
+                    if (cut_inside && (position[0] < item->cut[0] || position[0] > item->cut[1]
+                            || position[2] < item->cut[2] || position[2] > item->cut[3])) cut_inside = false;
                     const unsigned axes[3] = {2,0,1};
                     for (unsigned rotation = 0; rotated && rotation < 3; ++rotation) {
                         const unsigned axis = axes[rotation], a = (axis+1)%3, b = (axis+2)%3;
@@ -310,6 +312,7 @@ bool hmbtn_model_render_instances_attached(HmbtnModelRenderer *r,
                     if (!project(&view,camera->projection,position,&poly.vertex[k])) visible = false;
                     sum_z += poly.vertex[k].z;
                 }
+                if (cut_inside) continue;
                 if (!visible || edge(&poly.vertex[0],&poly.vertex[1],2*poly.vertex[2].x,2*poly.vertex[2].y) <= 0) continue;
                 const int32_t depth = sum_z * (poly.primitive.count == 3 ? 341 : 256) / 4096;
                 poly.bucket = (uint32_t)(depth + ((poly.primitive.flags & 0x8000u) ? 0 : 35)
@@ -376,7 +379,7 @@ bool hmbtn_model_render_sprites(HmbtnModelRenderer *r, const HmbtnModel *m,
     const HmbtnWorldSprite *sprites, unsigned sprite_count, uint8_t *rgba,
     size_t rgba_size, uint32_t *drawn, char *error, size_t error_size)
 {
-    const HmbtnModelInstance instance = {m,{0},{0},0,0};
+    const HmbtnModelInstance instance = {m,{0},{0},0,0,{0}};
     return hmbtn_model_render_instances(r,&instance,1,atlas,camera,sprites,sprite_count,
         rgba,rgba_size,drawn,error,error_size);
 }

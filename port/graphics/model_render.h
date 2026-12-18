@@ -17,6 +17,7 @@ typedef struct HmbtnModelInstance {
     int32_t position[3];
     uint16_t angle[3]; /* PS1 rotations: 4096 units per turn, Z then X then Y. */
     uint32_t first_object,object_limit; /* Reborn tools: draw only objects [first,limit); limit 0 = all. */
+    int32_t cut[4]; /* Reborn: skip primitives lying entirely inside x[cut0,cut1] z[cut2,cut3] (model space); cut1<=cut0 = off. */
 } HmbtnModelInstance;
 
 typedef struct HmbtnWorldSprite {

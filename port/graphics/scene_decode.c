@@ -70,13 +70,16 @@ unsigned hmbtn_scene_data_instances(const HmbtnSceneData *s,
     /* scene_spin_entries runs before scroll_camera_draw; preserve tie ordering. */
     for (unsigned i = 0; i < HMBTN_SCENE_MODELS; ++i) {
         if (s->flags[i]&0x9000u) continue;
-        instances[count] = (HmbtnModelInstance){&s->models[i],{0},{0},0,0}; /* object range must be zero = all objects */
+        instances[count] = (HmbtnModelInstance){&s->models[i],{0},{0},0,0,{0}}; /* object range must be zero = all objects */
         memcpy(instances[count].position,s->position[i],sizeof(instances[count].position));
         memcpy(instances[count].angle,s->angle[i],sizeof(instances[count].angle));
         ++count;
     }
-    if (s->extra.data) instances[count++] = (HmbtnModelInstance){&s->extra,{0},{0},0,0};
-    instances[count++] = (HmbtnModelInstance){&s->terrain,{0},{0},0,0};
+    if (s->extra.data) instances[count++] = (HmbtnModelInstance){&s->extra,{0},{0},0,0,{0}};
+    instances[count] = (HmbtnModelInstance){&s->terrain,{0},{0},0,0,{0}};
+    /* Reborn: the added road replaces the terrain tiles under its footprint. */
+    if (s->extra.data) { instances[count].cut[0] = 4800; instances[count].cut[1] = 5600; instances[count].cut[2] = -2000; instances[count].cut[3] = -800; }
+    ++count;
     return count;
 }
 
