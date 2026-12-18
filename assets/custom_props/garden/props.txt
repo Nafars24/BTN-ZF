@@ -23,16 +23,15 @@ prop lot_frame.png 48 4400 4700 300 from 1 2 5 until 1 2 10
 prop house_claire.png 48 4400 4700 300 from 1 2 10
 
 # ===== Area baru rumah Claire (area 240): x z = piksel gambar latar 960x720 (titik = tengah-bawah gambar), radius tabrak dalam piksel =====
-# lahan rumah di padang kanan atas jalan; rumah dibangun Gotz otomatis sama seperti jadwal di area 48
-prop lot_empty.png 240 720 440 0 until 1 2 5
-prop lot_frame.png 240 720 440 120 from 1 2 5 until 1 2 10
-prop house_claire.png 240 720 440 130 from 1 2 10
-# taman bunga di padang kiri atas jalan
-prop bed_pink.png 240 230 260 55
-prop bed_mixed.png 240 420 215 55
-prop flowers_pink.png 240 330 285 0 seasons PU
-prop flowers_orange.png 240 330 285 0 seasons F
-prop flowers_blue.png 240 130 215 0 seasons PU
-prop flowers_orange.png 240 130 215 0 seasons F
-prop bench.png 240 440 330 50
-prop hedge.png 240 520 190 50
+# Jalan batu masuk dari kanan bawah. Lahan rumah dibangun Gotz otomatis (kerangka Fall hari 5, rumah jadi hari 10); kotak surat dan jemuran muncul setelah rumah jadi.
+prop lot_empty.png 240 855 438 0 until 1 2 5
+prop lot_frame.png 240 855 438 110 from 1 2 5 until 1 2 10
+prop g_bed_top.png 240 135 218 0
+prop g_shed.png 240 360 235 60
+prop g_laundry.png 240 591 223 30 from 1 2 10
+prop g_fence_a.png 240 266 378 0
+prop g_house.png 240 855 438 115 from 1 2 10
+prop g_mailbox.png 240 630 442 12 from 1 2 10
+prop g_barrel.png 240 585 353 12
+prop g_bed_1.png 240 134 697 40
+prop g_bed_2.png 240 365 706 40
