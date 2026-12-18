@@ -104,7 +104,7 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
             HmbtnModelPrimitive p;
             if (!hmbtn_model_primitive(t, at, &p)) break;
             const size_t here = at; at += p.bytes;
-            if (p.count != 4 || p.bytes != 32 || p.flags != 0) continue;
+            if (p.count != 4 || p.bytes != 32) continue;
             int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN};
             for (unsigned k = 0; k < 4; ++k) {
                 int32_t v[3]; hmbtn_model_vertex(t, &obj, p.vertex[k], v);
@@ -112,7 +112,7 @@ bool hmbtn_scene_data_add_road(HmbtnSceneData *s)
             }
             if (lo[1] != hi[1] || hi[0] - lo[0] != 400 || hi[2] - lo[2] != 400) continue;
             ++flat_quads;
-            if (flat_quads <= 40) printf("Reborn: quad obj %u x %d..%d y %d z %d..%d page %04x clut %04x\n", (unsigned)o, lo[0], hi[0], lo[1], lo[2], hi[2], p.page, p.clut);
+            if (lo[0] >= 4800 && lo[2] <= -2000 && flat_quads <= 400) printf("Reborn: quad obj %u flags %04x x %d..%d y %d z %d..%d page %04x clut %04x\n", (unsigned)o, p.flags, lo[0], hi[0], lo[1], lo[2], hi[2], p.page, p.clut);
             if (lo[0] != 4800) continue;
             int umin = 255, umax = 0, vlo = 255, vhi = 0;
             for (unsigned k = 0; k < 4; ++k) {
