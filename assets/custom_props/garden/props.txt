@@ -22,23 +22,5 @@ prop lot_empty.png 48 4400 4700 0 until 1 2 5
 prop lot_frame.png 48 4400 4700 300 from 1 2 5 until 1 2 10
 prop house_claire.png 48 4400 4700 300 from 1 2 10
 
-# ===== Area baru rumah Claire (area 240): x z = piksel gambar latar 960x720 (titik = tengah-bawah gambar), radius tabrak dalam piksel =====
-# Area luas 1920x1080 (layar ikut bergeser). Jalan batu masuk dari kanan bawah. Lahan rumah dibangun Gotz otomatis (kerangka Fall hari 5, rumah jadi hari 10); kotak surat dan jemuran muncul setelah rumah jadi.
-# PREVIEW: rumah langsung ada. Aktifkan lagi jadwal bangun dengan menghapus tanda # dan menambah "from 1 2 10" pada rumah/kotak surat/jemuran.
-# prop lot_empty.png 240 855 438 0 until 1 2 5
-# prop lot_frame.png 240 855 438 110 from 1 2 5 until 1 2 10
-prop g_shed.png 240 810 195 60
-prop g_laundry.png 240 1021 223 30
-prop g_house.png 240 1330 470 0
-prop g_mailbox.png 240 1080 384 12
-prop g_barrel.png 240 1030 339 12
-prop g_bench.png 240 1673 363 40
-prop g_bed_1.png 240 314 597 40
-prop g_bed_2.png 240 585 716 40
-prop g_bed_3.png 240 142 662 40
-prop g_door_open.png 240 1387 472 0 door
-# pohon asli dari render game (file tree_orig.png / tree_orig_m.png ada di folder lokalmu, tidak di GitHub)
-prop tree_orig.png 240 1700 420 20
-prop tree_orig_m.png 240 1790 760 20
-prop tree_orig.png 240 1640 1000 20
-prop tree_orig_m.png 240 150 980 20
+# ===== Area baru rumah Claire (area 240): seluruh pemandangan ada di gambar latar v6_*.png (hasil Gemini); hanya gambar pintu terbuka yang jadi prop =====
+prop g_door_open.png 240 801 316 0 door
