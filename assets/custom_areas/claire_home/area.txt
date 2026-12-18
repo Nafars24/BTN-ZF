@@ -8,7 +8,7 @@ backdrop day day.png
 backdrop dusk dusk.png
 backdrop night night.png
 mask mask.png
-spawn 110 250
+spawn 110 400
 speed 2
 # masuk dari area 48 di titik F7 ujung jalan batu
 entrance 48 5200 -900 300
