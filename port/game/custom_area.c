@@ -31,6 +31,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
         else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
         else if(!strcmp(key,"size") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->width=v[0]<HMBTN_AREA_W ? HMBTN_AREA_W : v[0]>3840 ? 3840 : v[0];a->height=v[1]<HMBTN_AREA_H ? HMBTN_AREA_H : v[1]>2160 ? 2160 : v[1]; }
+        else if(!strcmp(key,"doorleaf") && sscanf(line,"%*s %63s %d",name2,&v[0])==2) { copy(a->doorleaf_file,sizeof(a->doorleaf_file),name2);a->doorleaf_hinge=v[0]; }
         else if(!strcmp(key,"dooropen")) copy(a->dooropen_file,sizeof(a->dooropen_file),arg);
         else if(!strcmp(key,"props") && sscanf(line,"%*s %d",&v[0])==1) a->prop_area=v[0];
         else if(!strcmp(key,"parent") && sscanf(line,"%*s %31s %d %d",name2,&v[0],&v[1])==3) { copy(a->parent,sizeof(a->parent),name2);a->parent_x=v[0];a->parent_y=v[1]; }
@@ -49,7 +50,7 @@ void hmbtn_custom_area_free(HmbtnCustomArea *a)
 {
     if(!a) return;
     for(int i=0;i<HMBTN_AREA_TIMES;++i) free(a->rgba[i]);
-    free(a->foreground);free(a->dooropen);free(a->mask);
+    free(a->foreground);free(a->dooropen);free(a->doorleaf);free(a->mask);
     memset(a,0,sizeof(*a));
 }
 

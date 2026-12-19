@@ -9,8 +9,9 @@ backdrop dusk v6_dusk.png
 backdrop night v6_night.png
 mask mask.png
 props 242
-dooropen door_open.png
-spawn 880 545
+dooropen door_doorway.png
+doorleaf door_leaf.png 823
+spawn 520 684
 speed 4
 # masuk dari area 48 di titik F7 ujung jalan batu
 door 800 326 20 claire_house
