@@ -1,10 +1,11 @@
 # Interior rumah Claire (masuk lewat pintu rumah di area claire_home). Isi masih kosong.
 # Ganti interior_day.png dengan gambar buatanmu (960x720) di folder data lokal: custom_areas/claire_house/
 name claire_house
-backdrop day interior_day.png
-mask mask.png
+backdrop day interior_v2.png
+mask mask_v2.png
 props 241
-spawn 480 520
+spawn 680 720
+size 1536 1024
 speed 4
 # keluar lewat keset di sudut bawah, kembali ke depan pintu rumah
 parent claire_home 1200 528
