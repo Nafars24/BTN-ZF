@@ -10,12 +10,11 @@ backdrop night v8_night.png
 mask mask8.png
 props 242
 dooropen door8_doorway.png
-doorleaf door8_leaf.png 1029
-spawn 650 855
-speed 5
-playerscale 85
-size 1200 900
+doorleaf door8_leaf.png 1235
+spawn 780 1026
+speed 6
+size 1440 1080
 # masuk dari area 48 di titik F7 ujung jalan batu
-door 1000 408 25 claire_house
+door 1200 489 30 claire_house
 entrance 48 5200 -900 140
 return 5200 -1000 0

@@ -5,7 +5,6 @@ backdrop day interior_day.png
 mask mask.png
 props 241
 spawn 480 500
-speed 5
-playerscale 85
+speed 4
 # keluar lewat keset di sudut bawah, kembali ke depan pintu rumah
-parent claire_home 1000 440
+parent claire_home 1200 528
