@@ -4,7 +4,7 @@ name claire_house
 backdrop day interior_day.png
 mask mask.png
 props 241
-spawn 480 500
+spawn 480 520
 speed 4
 # keluar lewat keset di sudut bawah, kembali ke depan pintu rumah
 parent claire_home 1200 528
