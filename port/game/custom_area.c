@@ -11,7 +11,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
 {
     if(!text || !a) return false;
     memset(a,0,sizeof(*a));
-    a->width=HMBTN_AREA_W;a->height=HMBTN_AREA_H;a->speed=4;a->prop_area=HMBTN_CUSTOM_AREA_PROP_ID;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
+    a->width=HMBTN_AREA_W;a->height=HMBTN_AREA_H;a->speed=4;a->player_scale=100;a->prop_area=HMBTN_CUSTOM_AREA_PROP_ID;a->entrance_area=-1;a->entrance_radius=600;a->return_facing=2;
     static const char *times[HMBTN_AREA_TIMES]={"dawn","day","dusk","night"};
     char line[256];const char *p=text;
     while(*p) {
@@ -30,6 +30,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"foreground")) copy(a->foreground_file,sizeof(a->foreground_file),arg);
         else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
         else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
+        else if(!strcmp(key,"playerscale") && sscanf(line,"%*s %d",&v[0])==1) a->player_scale=v[0]<30 ? 30 : v[0]>200 ? 200 : v[0];
         else if(!strcmp(key,"size") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->width=v[0]<HMBTN_AREA_W ? HMBTN_AREA_W : v[0]>3840 ? 3840 : v[0];a->height=v[1]<HMBTN_AREA_H ? HMBTN_AREA_H : v[1]>2160 ? 2160 : v[1]; }
         else if(!strcmp(key,"doorleaf") && sscanf(line,"%*s %63s %d",name2,&v[0])==2) { copy(a->doorleaf_file,sizeof(a->doorleaf_file),name2);a->doorleaf_hinge=v[0]; }
         else if(!strcmp(key,"dooropen")) copy(a->dooropen_file,sizeof(a->dooropen_file),arg);

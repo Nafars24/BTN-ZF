@@ -1191,7 +1191,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         }
     }
     {   /* soft ground shadow under the player's feet */
-        const int sx=(s->carea_x-cam_x),sy=(s->carea_y-cam_y),rx=30,ry=11;
+        const int sx=(s->carea_x-cam_x),sy=(s->carea_y-cam_y),rx=30*s->carea.player_scale/100,ry=11*s->carea.player_scale/100;
         for(int yy=-ry;yy<=ry;++yy) for(int xx=-rx;xx<=rx;++xx) {
             const float d=(float)(xx*xx)/(float)(rx*rx)+(float)(yy*yy)/(float)(ry*ry);
             if(d>=1.0f) continue;
@@ -1219,7 +1219,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         if(!player_done && (n==order_count || order[n].y>s->carea_y)) {
             player_done=true;
             if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,(s->carea_x-cam_x)/HMBTN_HD_SCALE,
-                    (s->carea_y-cam_y)/HMBTN_HD_SCALE,4096,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
+                    (s->carea_y-cam_y)/HMBTN_HD_SCALE,4096*s->carea.player_scale/100,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
         }
         if(n==order_count) break;
         const HmbtnWorldProp *prop=hmbtn_world_props_get((unsigned)order[n].prop);

@@ -19,7 +19,7 @@ typedef struct HmbtnCustomArea {
     char name[32];
     char file[HMBTN_AREA_TIMES][64];   /* backdrop file per time of day */
     char mask_file[64],foreground_file[64];
-    int spawn_x,spawn_y,speed;
+    int spawn_x,spawn_y,speed,player_scale; /* player_scale: percent of the normal sprite size */
     int width,height;                   /* backdrop size in pixels (default 960x720); larger areas scroll */
     int entrance_area,entrance_x,entrance_z,entrance_radius;
     int return_x,return_z,return_facing;

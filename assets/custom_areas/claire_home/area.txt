@@ -3,17 +3,19 @@
 # gambar placeholder di sini dipakai kalau file lokal belum ada. Letakkan gambarmu di
 # %APPDATA%\btnreborn\BackToNatureReborn\data\custom_areas\claire_home\
 name claire_home
-backdrop dawn v6_dawn.png
-backdrop day v6_day.png
-backdrop dusk v6_dusk.png
-backdrop night v6_night.png
-mask mask.png
+backdrop dawn v8_dawn.png
+backdrop day v8_day.png
+backdrop dusk v8_dusk.png
+backdrop night v8_night.png
+mask mask8.png
 props 242
-dooropen door_doorway.png
-doorleaf door_leaf.png 823
-spawn 520 684
-speed 4
+dooropen door8_doorway.png
+doorleaf door8_leaf.png 1029
+spawn 650 855
+speed 5
+playerscale 85
+size 1200 900
 # masuk dari area 48 di titik F7 ujung jalan batu
-door 800 326 20 claire_house
+door 1000 408 25 claire_house
 entrance 48 5200 -900 140
 return 5200 -1000 0
