@@ -77,7 +77,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade;int carea_ret_x,carea_ret_z,carea_ret_facing;
+    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -1033,39 +1033,58 @@ static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y
     return true;
 }
 /* Door and exit transitions: kind 1 = walk through an opening door then fade, kind 2 = plain fade. */
+static void custom_area_door_sound(HmbtnScenePreview *s,unsigned id)
+{
+    const HmbtnFarmSound *fx=hmbtn_farm_sound(id);
+    if(fx) (void)hmbtn_sound_key_on(s->audio.sound,fx->bank==1 ? 2u : 0u,fx->program,fx->tone,fx->note,fx->volume);
+}
+/* Door and exit transitions: kind 1 = the door swings open, the player walks in, the door closes, then fade. */
 static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
 {
     HmbtnSession *g=s->session;
     (void)hmbtn_farm_clock_tick(&g->game.clock,false);
     const int t=s->carea_trans_t++;
     const bool door=s->carea_trans==1;
-    const int open_end=door ? 16 : 0,walk_end=door ? 28 : 0,fade_end=walk_end+14;
+    const int open_end=door ? 14 : 0,walk_end=door ? 14+9 : 0,fade_end=walk_end+14;
     s->carea_fade=0;
     if(t<open_end) {
+        if(t==0) {
+            custom_area_door_sound(s,0x16);
+            s->carea_walk_x=s->carea_x;s->carea_walk_y=s->carea_y;
+            SDL_Log("Custom area door: opening at (%d,%d)",s->carea_x,s->carea_y);
+        }
         hmbtn_world_props_set_door_open(true);
-        s->carea_facing=1;s->carea_sprite=(HmbtnAnimationPlayer){0,1,0};
+        s->carea_door=(float)(t+1)/(float)open_end;
+        s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0};
     } else if(t<walk_end) {
-        s->carea_facing=1;s->carea_x-=4;s->carea_y-=2;
-        if(s->carea_sprite.animation!=2) s->carea_sprite=(HmbtnAnimationPlayer){2,0,0};
+        const int n=t-open_end+1,steps=walk_end-open_end;
+        s->carea_door=1;
+        s->carea_x=s->carea_walk_x+(s->carea.door_x-s->carea_walk_x)*n/steps;
+        s->carea_y=s->carea_walk_y+(s->carea.door_y-4-s->carea_walk_y)*n/steps;
+        s->carea_facing=2;
+        if(s->carea_sprite.animation!=3) s->carea_sprite=(HmbtnAnimationPlayer){3,0,0};
         if(!hmbtn_animation_tick(&s->player_animation,&s->carea_sprite,error,size)) return false;
     } else if(t<fade_end) {
+        if(door && t==walk_end) custom_area_door_sound(s,0x4c);
+        if(door) s->carea_door=1.0f-(float)(t-walk_end)/6.0f;
+        if(s->carea_door<0) s->carea_door=0;
         s->carea_fade=(float)(t-walk_end+1)/14.0f;
         if(!door) s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
     } else if(t==fade_end) {
         char name[32];snprintf(name,sizeof(name),"%s",s->carea_trans_target);
-        hmbtn_world_props_set_door_open(false);
+        hmbtn_world_props_set_door_open(false);s->carea_door=0;
         const bool to_parent=!door;
         const int px=to_parent ? s->carea.parent_x : -1,py=to_parent ? s->carea.parent_y : -1;
         if(!custom_area_switch(s,name,px,py)) { s->carea_trans=0;s->carea_fade=0;return true; }
-        if(to_parent) { s->carea_facing=0;hmbtn_world_props_set_door_open(s->carea.door_target[0]!=0); }
+        if(to_parent) { s->carea_facing=0;hmbtn_world_props_set_door_open(s->carea.door_target[0]!=0);s->carea_door=s->carea.door_target[0] ? 1.0f : 0.0f; }
         else s->carea_facing=2;
         s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
         s->carea_fade=1;
     } else if(t<fade_end+15) {
         s->carea_fade=1.0f-(float)(t-fade_end)/14.0f;
         if(s->carea_fade<0) s->carea_fade=0;
-        if(t-fade_end>8) hmbtn_world_props_set_door_open(false);
-    } else { s->carea_trans=0;s->carea_fade=0;hmbtn_world_props_set_door_open(false); }
+        if(t-fade_end>8) { hmbtn_world_props_set_door_open(false);s->carea_door=0; }
+    } else { s->carea_trans=0;s->carea_fade=0;s->carea_door=0;hmbtn_world_props_set_door_open(false); }
     s->dirty=true;
     return hmbtn_title_audio_pump(&s->audio,error,size);
 }
@@ -1136,6 +1155,18 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     }
     for(int row=0;row<HMBTN_HD_HEIGHT;++row)
         memcpy(s->carea_view+(size_t)row*HMBTN_HD_WIDTH*4,s->carea_base+((size_t)(cam_y+row)*(size_t)aw+(size_t)cam_x)*4,(size_t)HMBTN_HD_WIDTH*4);
+    {   /* soft ground shadow under the player's feet */
+        const int sx=(s->carea_x-cam_x),sy=(s->carea_y-cam_y),rx=30,ry=11;
+        for(int yy=-ry;yy<=ry;++yy) for(int xx=-rx;xx<=rx;++xx) {
+            const float d=(float)(xx*xx)/(float)(rx*rx)+(float)(yy*yy)/(float)(ry*ry);
+            if(d>=1.0f) continue;
+            const int px=sx+xx,py=sy+yy;
+            if(px<0||py<0||px>=HMBTN_HD_WIDTH||py>=HMBTN_HD_HEIGHT) continue;
+            const unsigned keep=256u-(unsigned)((1.0f-d)*100.0f);
+            uint8_t *q=s->carea_view+((size_t)py*HMBTN_HD_WIDTH+(size_t)px)*4;
+            for(int c=0;c<3;++c) q[c]=(uint8_t)((q[c]*keep)>>8);
+        }
+    }
     memset(s->pixels,0,FRAME_BYTES); /* alpha 0 = show the HD backdrop */
     /* Props and the player, back to front by feet height; props use backdrop pixels in x and z. */
     HmbtnHdMark marks[HMBTN_HD_MARKS];unsigned mark_count=0;
@@ -1173,7 +1204,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     }
     if(s->carea.dooropen && hmbtn_world_props_door_open()) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;
-        const unsigned al=s->carea.dooropen[src+3];
+        const unsigned al=(unsigned)((float)s->carea.dooropen[src+3]*(s->carea_door>1.0f ? 1.0f : s->carea_door));
         if(!al) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->hd_pixels[i*4+c]*(255-al)+127)/255);
     }

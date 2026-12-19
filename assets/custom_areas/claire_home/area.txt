@@ -14,5 +14,5 @@ spawn 880 545
 speed 4
 # masuk dari area 48 di titik F7 ujung jalan batu
 door 800 326 20 claire_house
-entrance 48 5200 -900 300
+entrance 48 5200 -900 140
 return 5200 -1000 0
