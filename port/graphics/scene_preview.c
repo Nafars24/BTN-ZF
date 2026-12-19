@@ -77,7 +77,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
+    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -1041,6 +1041,7 @@ static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y
     return true;
 }
 /* Door and exit transitions: kind 1 = walk through an opening door then fade, kind 2 = plain fade. */
+static void custom_area_leave(HmbtnScenePreview *s);
 static void custom_area_door_sound(HmbtnScenePreview *s,unsigned id)
 {
     const HmbtnFarmSound *fx=hmbtn_farm_sound(id);
@@ -1052,6 +1053,12 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
     HmbtnSession *g=s->session;
     (void)hmbtn_farm_clock_tick(&g->game.clock,false);
     const int t=s->carea_trans_t++;
+    if(s->carea_trans==4) { /* fade out, then back to the farm */
+        s->carea_fade=(float)(t+1)/14.0f;
+        s->dirty=true;
+        if(t>=13) { s->carea_trans=0;s->carea_fade=0;custom_area_leave(s);s->carea_post=14; }
+        return hmbtn_title_audio_pump(&s->audio,error,size);
+    }
     if(s->carea_trans==3) { /* fade in after arriving from the farm */
         s->carea_fade=1.0f-(float)(t+1)/14.0f;
         if(s->carea_fade<=0.0f) { s->carea_fade=0;s->carea_trans=0; }
@@ -1059,7 +1066,7 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
         return hmbtn_title_audio_pump(&s->audio,error,size);
     }
     const bool door=s->carea_trans==1;
-    const int turn_end=door ? 6 : 0,open_end=door ? turn_end+14 : 0,walk_end=door ? open_end+9 : 0,fade_end=walk_end+14;
+    const int turn_end=door ? 4 : 0,open_end=door ? turn_end+14 : 0,face_end=door ? open_end+5 : 0,walk_end=door ? face_end+12 : 0,fade_end=walk_end+14;
     s->carea_fade=0;
     if(t<turn_end) { /* turn to face the door first */
         if(t==0) { s->carea_walk_x=s->carea_x;s->carea_walk_y=s->carea_y;SDL_Log("Custom area door: turning at (%d,%d)",s->carea_x,s->carea_y); }
@@ -1068,9 +1075,16 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
         if(t==turn_end) custom_area_door_sound(s,0x16);
         hmbtn_world_props_set_door_open(true);
         s->carea_door=(float)(t-turn_end+1)/(float)(open_end-turn_end);
-        s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0};
+        if(t-turn_end<8) { /* step back out of the way of the outward swinging door */
+            s->carea_facing=0;s->carea_x-=4;s->carea_y+=2;
+            if(s->carea_sprite.animation!=1) s->carea_sprite=(HmbtnAnimationPlayer){1,0,0};
+            if(!hmbtn_animation_tick(&s->player_animation,&s->carea_sprite,error,size)) return false;
+        } else { s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0}; }
+    } else if(t<face_end) { /* turned to the door again, then in */
+        s->carea_door=1;s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0};
+        s->carea_walk_x=s->carea_x;s->carea_walk_y=s->carea_y;
     } else if(t<walk_end) {
-        const int n=t-open_end+1,steps=walk_end-open_end;
+        const int n=t-face_end+1,steps=walk_end-face_end;
         s->carea_door=1;
         s->carea_x=s->carea_walk_x+(s->carea.door_x-s->carea_walk_x)*n/steps;
         s->carea_y=s->carea_walk_y+(s->carea.door_y-4-s->carea_walk_y)*n/steps;
@@ -1132,9 +1146,10 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
         custom_area_begin_trans(s,2,s->carea.parent);leave=false;
     } else if(!leave && s->carea.door_target[0]) {
         const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
-        if(dx*dx+dy*dy<=s->carea.door_radius*s->carea.door_radius) custom_area_begin_trans(s,1,s->carea.door_target);
+        const int reach=s->carea.door_radius*3;
+        if((input.pressed&HMBTN_PAD_CROSS) && dx*dx+dy*dy<=reach*reach) custom_area_begin_trans(s,1,s->carea.door_target);
     }
-    if(leave) custom_area_leave(s);
+    if(leave) custom_area_begin_trans(s,4,"");
     return hmbtn_title_audio_pump(&s->audio,error,size);
 }
 static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *error,size_t size)
@@ -1428,6 +1443,7 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
     const uint32_t pressed=input.pressed,held=input.held;
     hmbtn_scene_slots_tick(&s->image_slots,s->atlas,s->session->menu.mode!=HMBTN_MENU_NONE
         || (s->opening && s->session->intro.script.boundary),s->session->village.flags[0x45]);
+    if(s->carea_post>0) { --s->carea_post;s->dirty=true; }
     if(s->carea_pre) {
         s->dirty=true;
         if(++s->carea_pre>14) { s->carea_pre=0;custom_area_activate(s); }
@@ -1865,8 +1881,9 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
         const unsigned cooking_shade=hmbtn_house_kitchen_shade(&s->session->house);
         if(cooking_shade) for(size_t i=0;i<FRAME_BYTES;++i) if(i%4!=3)
             s->pixels[i]=(uint8_t)(s->pixels[i]>cooking_shade ? s->pixels[i]-cooking_shade : 0);
-        if(s->carea_pre) {
-            const unsigned keep=255u-(unsigned)(s->carea_pre*255/14>255 ? 255 : s->carea_pre*255/14);
+        if(s->carea_pre || s->carea_post>0) {
+            const int dark=s->carea_pre ? s->carea_pre : s->carea_post;
+            const unsigned keep=255u-(unsigned)(dark*255/14>255 ? 255 : dark*255/14);
             for(unsigned i=0;i<320*240;++i) for(unsigned c=0;c<3;++c) s->pixels[i*4+c]=(uint8_t)(s->pixels[i*4+c]*keep/255u);
         }
         if(s->session->story.fade) { /* story fade to black, applied before the HD layer measures the grading */
