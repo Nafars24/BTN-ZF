@@ -77,7 +77,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
+    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -993,6 +993,7 @@ const HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *s) { retu
 static void custom_area_check_entrance(HmbtnScenePreview *s)
 {
     HmbtnSession *g=s->session;
+    if(s->carea_pre) return;
     if(s->carea_active || (s->carea_tried && !s->carea_loaded)) return;
     if(!s->carea_tried) {
         s->carea_tried=true;
@@ -1003,10 +1004,17 @@ static void custom_area_check_entrance(HmbtnScenePreview *s)
     if(!hmbtn_custom_area_at_entrance(&s->carea,g->area,p->position[0],p->position[2])) { s->carea_armed=true;return; }
     if(!s->carea_armed || !g->control.enabled || g->intro.message || g->menu.mode!=HMBTN_MENU_NONE
         || g->story.active) return;
-    s->carea_active=true;s->carea_armed=false;s->carea_key=-1;
+    s->carea_armed=false;s->carea_pre=1; /* the farm fades to black first, see custom_area_activate */
+    SDL_Log("Custom area '%s': fading out of the farm",s->carea.name);
+}
+static void custom_area_activate(HmbtnScenePreview *s)
+{
+    HmbtnSession *g=s->session;
+    s->carea_active=true;s->carea_key=-1;
     s->carea_ret_x=s->carea.return_x;s->carea_ret_z=s->carea.return_z;s->carea_ret_facing=(int)s->carea.return_facing;
     s->carea_x=s->carea.spawn_x;s->carea_y=s->carea.spawn_y;s->carea_facing=2;
     s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
+    s->carea_trans=3;s->carea_trans_t=0;s->carea_fade=1;
     s->dirty=true;
     SDL_Log("Custom area '%s' entered at day %u hour %u",s->carea.name,(unsigned)g->game.clock.day+1u,g->game.clock.hour);
 }
@@ -1044,6 +1052,12 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
     HmbtnSession *g=s->session;
     (void)hmbtn_farm_clock_tick(&g->game.clock,false);
     const int t=s->carea_trans_t++;
+    if(s->carea_trans==3) { /* fade in after arriving from the farm */
+        s->carea_fade=1.0f-(float)(t+1)/14.0f;
+        if(s->carea_fade<=0.0f) { s->carea_fade=0;s->carea_trans=0; }
+        s->dirty=true;
+        return hmbtn_title_audio_pump(&s->audio,error,size);
+    }
     const bool door=s->carea_trans==1;
     const int open_end=door ? 14 : 0,walk_end=door ? 14+9 : 0,fade_end=walk_end+14;
     s->carea_fade=0;
@@ -1412,6 +1426,11 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
     const uint32_t pressed=input.pressed,held=input.held;
     hmbtn_scene_slots_tick(&s->image_slots,s->atlas,s->session->menu.mode!=HMBTN_MENU_NONE
         || (s->opening && s->session->intro.script.boundary),s->session->village.flags[0x45]);
+    if(s->carea_pre) {
+        s->dirty=true;
+        if(++s->carea_pre>14) { s->carea_pre=0;custom_area_activate(s); }
+        return hmbtn_title_audio_pump(&s->audio,error,error_size);
+    }
     if(s->carea_active) return custom_area_tick(s,input,error,error_size);
     if(!s->opening && (pressed&HMBTN_PAD_START)) reset_camera(s);
     if (s->session->menu.mode==HMBTN_MENU_NONE && (!s->opening || (!s->session->intro.message && !s->session->intro.script.boundary)))
@@ -1844,6 +1863,10 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
         const unsigned cooking_shade=hmbtn_house_kitchen_shade(&s->session->house);
         if(cooking_shade) for(size_t i=0;i<FRAME_BYTES;++i) if(i%4!=3)
             s->pixels[i]=(uint8_t)(s->pixels[i]>cooking_shade ? s->pixels[i]-cooking_shade : 0);
+        if(s->carea_pre) {
+            const unsigned keep=255u-(unsigned)(s->carea_pre*255/14>255 ? 255 : s->carea_pre*255/14);
+            for(unsigned i=0;i<320*240;++i) for(unsigned c=0;c<3;++c) s->pixels[i*4+c]=(uint8_t)(s->pixels[i*4+c]*keep/255u);
+        }
         if(s->session->story.fade) { /* story fade to black, applied before the HD layer measures the grading */
             const unsigned keep=255u-(s->session->story.fade>255u ? 255u : s->session->story.fade);
             for(unsigned i=0;i<320*240;++i) for(unsigned c=0;c<3;++c) s->pixels[i*4+c]=(uint8_t)(s->pixels[i*4+c]*keep/255u);
