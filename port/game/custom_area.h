@@ -25,7 +25,7 @@ typedef struct HmbtnCustomArea {
     int return_x,return_z,return_facing;
     int prop_area;                      /* world props with this area id belong to this area (default 240) */
     char parent[32];int parent_x,parent_y; /* leaving through the exit zone goes to this custom area (backdrop pixels) */
-    char dooropen_file[64],doorleaf_file[64];uint8_t *dooropen,*doorleaf;int doorleaf_hinge; /* doorleaf: the closed door cut out, squeezed towards its hinge while the door swings */
+    char dooropen_file[64],doorleaf_file[64];uint8_t *dooropen,*doorleaf;int doorleaf_hinge,doorleaf_w; /* doorleaf: the closed door cut out, squeezed towards its hinge while the door swings */
      /* full-size RGBA drawn over the picture while the door is open */
     char door_target[32];int door_x,door_y,door_radius; /* walking into this spot enters another custom area */
     /* filled by the host loader */

@@ -1059,16 +1059,15 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
         return hmbtn_title_audio_pump(&s->audio,error,size);
     }
     const bool door=s->carea_trans==1;
-    const int open_end=door ? 14 : 0,walk_end=door ? 14+9 : 0,fade_end=walk_end+14;
+    const int turn_end=door ? 6 : 0,open_end=door ? turn_end+14 : 0,walk_end=door ? open_end+9 : 0,fade_end=walk_end+14;
     s->carea_fade=0;
-    if(t<open_end) {
-        if(t==0) {
-            custom_area_door_sound(s,0x16);
-            s->carea_walk_x=s->carea_x;s->carea_walk_y=s->carea_y;
-            SDL_Log("Custom area door: opening at (%d,%d)",s->carea_x,s->carea_y);
-        }
+    if(t<turn_end) { /* turn to face the door first */
+        if(t==0) { s->carea_walk_x=s->carea_x;s->carea_walk_y=s->carea_y;SDL_Log("Custom area door: turning at (%d,%d)",s->carea_x,s->carea_y); }
+        s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0};
+    } else if(t<open_end) {
+        if(t==turn_end) custom_area_door_sound(s,0x16);
         hmbtn_world_props_set_door_open(true);
-        s->carea_door=(float)(t+1)/(float)open_end;
+        s->carea_door=(float)(t-turn_end+1)/(float)(open_end-turn_end);
         s->carea_facing=2;s->carea_sprite=(HmbtnAnimationPlayer){0,2,0};
     } else if(t<walk_end) {
         const int n=t-open_end+1,steps=walk_end-open_end;
@@ -1169,6 +1168,28 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     }
     for(int row=0;row<HMBTN_HD_HEIGHT;++row)
         memcpy(s->carea_view+(size_t)row*HMBTN_HD_WIDTH*4,s->carea_base+((size_t)(cam_y+row)*(size_t)aw+(size_t)cam_x)*4,(size_t)HMBTN_HD_WIDTH*4);
+    if(s->carea.dooropen && s->carea_door>0.0f) { /* the door swings outwards; drawn into the backdrop so the player stays in front */
+        const float dp=s->carea_door>1.0f ? 1.0f : s->carea_door;
+        const float th=dp*1.5f,cs=cosf(th),sn=sinf(th);
+        const int hinge=s->carea.doorleaf_hinge,lw=s->carea.doorleaf_w>0 ? s->carea.doorleaf_w : 45;
+        const float px=cs*(-(float)lw)+sn*(-0.95f*(float)lw),py=cs*(-0.29f*(float)lw)+sn*(0.33f*(float)lw);
+        const unsigned shade=(unsigned)((1.0f-0.25f*dp)*256.0f);
+        for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
+            const int dx=cam_x+(int)(i%HMBTN_HD_WIDTH),dy=cam_y+(int)(i/HMBTN_HD_WIDTH);
+            const size_t src=((size_t)dy*(size_t)aw+(size_t)dx)*4;
+            const unsigned al=s->carea.dooropen[src+3];
+            if(al) for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->carea_view[i*4+c]*(255-al)+127)/255);
+            if(!s->carea.doorleaf || dx>hinge || px>-1.0f) continue;
+            const float u=(float)(hinge-dx)/(-px);
+            if(u<0.0f || u>1.0f) continue;
+            const int sx=hinge-(int)(u*(float)lw),sy=dy-(int)(u*(py+0.29f*(float)lw));
+            if(sx<0 || sx>=aw || sy<0 || sy>=ah) continue;
+            const size_t ls=((size_t)sy*(size_t)aw+(size_t)sx)*4;
+            const unsigned la=s->carea.doorleaf[ls+3];
+            if(!la) continue;
+            for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((((s->carea.doorleaf[ls+c]*shade)>>8)*la+s->carea_view[i*4+c]*(255-la)+127)/255);
+        }
+    }
     {   /* soft ground shadow under the player's feet */
         const int sx=(s->carea_x-cam_x),sy=(s->carea_y-cam_y),rx=30,ry=11;
         for(int yy=-ry;yy<=ry;++yy) for(int xx=-rx;xx<=rx;++xx) {
@@ -1215,25 +1236,6 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         const unsigned a=s->carea.foreground[src+3];
         if(!a) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.foreground[src+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
-    }
-    if(s->carea.dooropen && s->carea_door>0.0f) {
-        const float dp=s->carea_door>1.0f ? 1.0f : s->carea_door;
-        const float scale=cosf(dp*1.40f); /* the leaf swings up to about 80 degrees */
-        const unsigned shade=(unsigned)((1.0f-0.35f*dp)*256.0f);
-        const int hinge=s->carea.doorleaf_hinge;
-        for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
-            const int dx=cam_x+(int)(i%HMBTN_HD_WIDTH),dy=cam_y+(int)(i/HMBTN_HD_WIDTH);
-            const size_t src=((size_t)dy*(size_t)aw+(size_t)dx)*4;
-            const unsigned al=s->carea.dooropen[src+3];
-            if(al) for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->hd_pixels[i*4+c]*(255-al)+127)/255);
-            if(!s->carea.doorleaf || scale<=0.02f) continue;
-            const int sx=hinge-(int)((float)(hinge-dx)/scale);
-            if(sx<0 || sx>=aw || dx>hinge) continue;
-            const size_t ls=((size_t)dy*(size_t)aw+(size_t)sx)*4;
-            const unsigned la=s->carea.doorleaf[ls+3];
-            if(!la) continue;
-            for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((((s->carea.doorleaf[ls+c]*shade)>>8)*la+s->hd_pixels[i*4+c]*(255-la)+127)/255);
-        }
     }
     if(s->carea_fade>0.0f) {
         const unsigned keep=(unsigned)((1.0f-(s->carea_fade>1.0f ? 1.0f : s->carea_fade))*256.0f);

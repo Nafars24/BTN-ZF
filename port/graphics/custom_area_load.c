@@ -46,6 +46,11 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false,area->width,area->height);
         if(area->dooropen_file[0]) area->dooropen=load_rgba(roots,count,name,area->dooropen_file,false,area->width,area->height);
         if(area->doorleaf_file[0]) area->doorleaf=load_rgba(roots,count,name,area->doorleaf_file,false,area->width,area->height);
+        if(area->doorleaf) { /* width of the cut-out leaf, counted from the hinge */
+            int minx=area->width;
+            for(int y=0;y<area->height;++y) for(int x=0;x<area->width && x<minx;++x) if(area->doorleaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { minx=x;break; }
+            area->doorleaf_w=minx<area->doorleaf_hinge ? area->doorleaf_hinge-minx : 0;
+        }
         if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
         if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
         SDL_Log("Custom area '%s' loaded from %s",area->name,dir);
