@@ -27,6 +27,7 @@ typedef struct HmbtnCustomArea {
     char parent[32];int parent_x,parent_y; /* leaving through the exit zone goes to this custom area (backdrop pixels) */
     char dooropen_file[64],doorleaf_file[64];uint8_t *dooropen,*doorleaf;int doorleaf_hinge,doorleaf_w; /* doorleaf: the closed door cut out, squeezed towards its hinge while the door swings */
      /* full-size RGBA drawn over the picture while the door is open */
+    struct { int x,y;char target[32];int tx,ty; } gate[4];int gate_count; /* exit zones that lead to a neighbouring area (nearest one wins) */
     char door_target[32];int door_x,door_y,door_radius; /* walking into this spot enters another custom area */
     /* filled by the host loader */
     uint8_t *rgba[HMBTN_AREA_TIMES];    /* HMBTN_AREA_W*HMBTN_AREA_H*4, NULL if the file is absent */
@@ -37,6 +38,8 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *area);
 void hmbtn_custom_area_free(HmbtnCustomArea *area);
 /* Loads assets/custom_areas/<name> from the first root that has it. */
 bool hmbtn_custom_area_load(const char *const *roots,unsigned root_count,const char *name,HmbtnCustomArea *area);
+/* True when an area folder with this name can be found (used to tell a finished gate from one that is still closed). */
+bool hmbtn_custom_area_exists(const char *extra_root,const char *name);
 bool hmbtn_custom_area_load_default(const char *extra_root,const char *name,HmbtnCustomArea *area);
 /* Moves one tick with the pad (HMBTN_PAD_* bits). Returns true when the position changed;
  * facing follows the pad (down 0, left 1, up 2, right 3). *exit is set on the exit zone. */

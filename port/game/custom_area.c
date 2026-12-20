@@ -36,6 +36,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"dooropen")) copy(a->dooropen_file,sizeof(a->dooropen_file),arg);
         else if(!strcmp(key,"props") && sscanf(line,"%*s %d",&v[0])==1) a->prop_area=v[0];
         else if(!strcmp(key,"parent") && sscanf(line,"%*s %31s %d %d",name2,&v[0],&v[1])==3) { copy(a->parent,sizeof(a->parent),name2);a->parent_x=v[0];a->parent_y=v[1]; }
+        else if(!strcmp(key,"gate") && a->gate_count<4 && sscanf(line,"%*s %d %d %31s %d %d",&v[0],&v[1],name2,&v[2],&v[3])==5) { a->gate[a->gate_count].x=v[0];a->gate[a->gate_count].y=v[1];copy(a->gate[a->gate_count].target,32,name2);a->gate[a->gate_count].tx=v[2];a->gate[a->gate_count].ty=v[3];++a->gate_count; }
         else if(!strcmp(key,"door") && sscanf(line,"%*s %d %d %d %31s",&v[0],&v[1],&v[2],name2)==4) { a->door_x=v[0];a->door_y=v[1];a->door_radius=v[2];copy(a->door_target,sizeof(a->door_target),name2); }
         else if(!strcmp(key,"entrance") && sscanf(line,"%*s %d %d %d %d",&v[0],&v[1],&v[2],&v[3])==4) {
             a->entrance_area=v[0];a->entrance_x=v[1];a->entrance_z=v[2];a->entrance_radius=v[3];

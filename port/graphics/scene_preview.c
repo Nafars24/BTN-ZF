@@ -1226,7 +1226,24 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
         const int32_t to[3]={next_x,0,next_y};
         const int cdx=next_x-s->claire.x,cdy=next_y-s->claire.y,odx=s->carea_x-s->claire.x,ody=s->carea_y-s->claire.y;
         const bool into_claire=s->claire.present && s->claire.anim!=5 && cdx*cdx+cdy*cdy<90*90 && cdx*cdx+cdy*cdy<odx*odx+ody*ody;
-        if(into_claire || hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
+        int gate=-1;
+        if(leave && s->carea.gate_count) { /* an exit zone with gates: the nearest gate decides where it leads */
+            long best=0;
+            for(int i=0;i<s->carea.gate_count;++i) {
+                const long gx=next_x-s->carea.gate[i].x,gy=next_y-s->carea.gate[i].y;
+                if(gate<0 || gx*gx+gy*gy<best) { gate=i;best=gx*gx+gy*gy; }
+            }
+        }
+        const bool gate_closed=gate>=0 && !hmbtn_custom_area_exists(s->data_root,s->carea.gate[gate].target);
+        if(gate_closed) { /* the neighbouring area is not built yet */
+            if(!carea_say(s,"Gerbang ini menuju area yang belum dibuka.\nKembalilah nanti.",error,size)) return false;
+            moved=false;leave=false;
+        } else if(gate>=0) { /* open gate: it behaves like the parent exit, towards that area */
+            snprintf(s->carea.parent,sizeof(s->carea.parent),"%s",s->carea.gate[gate].target);
+            s->carea.parent_x=s->carea.gate[gate].tx;s->carea.parent_y=s->carea.gate[gate].ty;
+        }
+        if(gate_closed) { /* stay where we were */ }
+        else if(into_claire || hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
         else { s->carea_x=next_x;s->carea_y=next_y; }
     }
     if(moved) {

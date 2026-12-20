@@ -1,9 +1,13 @@
+# Dermaga kota baru (Gemini, 5400 px). Biru di luar diamond diganti hitam: hanya jalan/quay yang bisa dilewati.
 name dermaga
 backdrop dawn dawn.png
 backdrop day day.png
 backdrop dusk dusk.png
 backdrop night night.png
 mask mask.png
-spawn 2633 1472
+spawn 2308 1628
 speed 6
-size 5400 2274
+size 5400 2230
+# gate x y target spawn_x spawn_y (nearest gate to the exit zone decides; closed until the area folder exists)
+gate 4571 882 recreation_park 400 400
+gate 4641 2052 town_entrance 400 400
