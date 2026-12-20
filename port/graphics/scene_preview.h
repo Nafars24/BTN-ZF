@@ -25,6 +25,8 @@ HmbtnScenePreview *hmbtn_scene_area_create(SDL_Renderer *renderer,
     const char *data_root,unsigned area,char *error,size_t error_size);
 HmbtnScenePreview *hmbtn_scene_area_create_at(SDL_Renderer *renderer,
     const char *data_root,unsigned area,const HmbtnFarmClock *clock,char *error,size_t error_size);
+/* --custom-area NAME: enter that custom area as soon as the player has control (NULL = normal game). */
+void hmbtn_scene_set_start_area(const char *name);
 HmbtnScenePreview *hmbtn_scene_debug_create(SDL_Renderer *renderer,
     const char *data_root,const HmbtnFarmClock *clock,char *error,size_t error_size);
 HmbtnScenePreview *hmbtn_scene_debug_money_create(SDL_Renderer *renderer,

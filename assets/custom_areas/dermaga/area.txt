@@ -1,0 +1,9 @@
+name dermaga
+backdrop dawn dawn.png
+backdrop day day.png
+backdrop dusk dusk.png
+backdrop night night.png
+mask mask.png
+spawn 1759 983
+speed 6
+size 3840 1519

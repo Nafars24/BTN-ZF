@@ -77,7 +77,7 @@ struct HmbtnScenePreview {
     SDL_Texture *texture,*texture_hd;
     uint8_t *hd_pixels;
     bool hd_active;
-    HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
+    HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed,carea_started;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
     uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;HmbtnClaireNpc claire;int carea_talk;unsigned wface; /* 0 none, else 1+facing while Claire chats in the village */unsigned carea_talks;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
@@ -992,10 +992,20 @@ bool hmbtn_scene_preview_pump_audio(HmbtnScenePreview *s,char *error,size_t size
 { return hmbtn_title_audio_pump(&s->audio,error,size); }
 const HmbtnSession *hmbtn_scene_preview_state(const HmbtnScenePreview *s) { return s->session; }
 /* ---- Back To Nature Reborn: custom areas (see game/custom_area.h) ---- */
+static const char *start_area_name; /* --custom-area NAME: drop the player straight into that custom area (testing) */
+void hmbtn_scene_set_start_area(const char *name) { start_area_name=name && name[0] ? name : NULL; }
 static void custom_area_check_entrance(HmbtnScenePreview *s)
 {
     HmbtnSession *g=s->session;
     if(s->carea_pre) return;
+    if(start_area_name && !s->carea_started) {
+        if(!g->control.enabled || g->intro.message || g->menu.mode!=HMBTN_MENU_NONE || g->story.active) return;
+        s->carea_started=s->carea_tried=true;
+        s->carea_loaded=hmbtn_custom_area_load_default(s->data_root,start_area_name,&s->carea);
+        if(s->carea_loaded) { s->carea_pre=1;SDL_Log("Custom area '%s': starting there (--custom-area)",s->carea.name); }
+        else SDL_Log("Custom area '%s' could not be loaded",start_area_name);
+        return;
+    }
     if(s->carea_active || (s->carea_tried && !s->carea_loaded)) return;
     if(!s->carea_tried) {
         s->carea_tried=true;

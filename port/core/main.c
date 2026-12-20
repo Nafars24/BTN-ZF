@@ -33,6 +33,7 @@ static void usage(const char *program)
     puts("--farm-preview: start outside the house, skipping Thomas's visit.");
     puts("--area-preview ID: start in region 0, 24..76 or 128..212 (steps of 4), 92, 96 or 112; fresh test session.");
     puts("--debug-start: start at the farm with a test profile: maximum money, expanded buildings, greenhouse, kitchen utensils and upgraded tools.");
+    puts("--custom-area NAME: with --debug-start, begin inside that custom area (for example dermaga).");
     puts("--debug-money: start with maximum money only; optionally combine with --farm-preview or --area-preview ID. Other progress and items remain at new-game values.");
     puts("--preview-weather TODAY:TOMORROW: development weather override (0 sun, 1 rain, 2 snow, 3 storm, 4 blizzard). Requires --area-preview, --farm-preview or a debug start.");
     puts("--preview-date SEASON:DAY --preview-time HH:MM: set a test session's date/time (season 0..3, day 1..30). Requires --area-preview, --farm-preview or a debug start.");
@@ -84,6 +85,8 @@ int main(int argc, char **argv)
             options.childhood_preview = true;
         } else if (strcmp(argv[i], "--house-preview") == 0) {
             options.house_preview = true;
+        } else if (strcmp(argv[i], "--custom-area") == 0 && i + 1 < argc) {
+            options.custom_area = argv[++i];
         } else if (strcmp(argv[i], "--debug-start") == 0) {
             options.debug_start = true;
         } else if (strcmp(argv[i], "--debug-money") == 0) {

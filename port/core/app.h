@@ -23,6 +23,7 @@ typedef struct HmbtnAppOptions {
     bool childhood_preview; /* Development entry at the childhood meeting. */
     bool house_preview; /* Initial house, with the implemented walking subset. */
     bool area_preview; /* Development entry with free control and consumed visit. */
+    const char *custom_area; /* --custom-area NAME: start inside that custom area. */
     bool debug_start; /* Free-play entry with a populated test profile. */
     bool debug_money; /* Free-play entry with only the test purse. */
     unsigned preview_area;

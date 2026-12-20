@@ -121,6 +121,7 @@ int hmbtn_app_run(const HmbtnAppOptions *options)
         { char *pref=SDL_GetPrefPath("btnreborn","BackToNatureReborn");if(pref) { hmbtn_story_set_cache_dir(pref);SDL_free(pref); } }
         save_path=options->save_path ? SDL_strdup(options->save_path) : hmbtn_save_default_path();
         if(!save_path) { SDL_free(data_root);hmbtn_host_close(&host);return 1; }
+        hmbtn_scene_set_start_area(options->custom_area);
         if (data_root) {
             printf("Game data directory: %s\n", data_root);
             if(options->load_save)
