@@ -1215,7 +1215,7 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     if(moved) {
         const int32_t to[3]={next_x,0,next_y};
         const int cdx=next_x-s->claire.x,cdy=next_y-s->claire.y,odx=s->carea_x-s->claire.x,ody=s->carea_y-s->claire.y;
-        const bool into_claire=s->claire.present && s->claire.anim!=5 && cdx*cdx+cdy*cdy<40*40 && cdx*cdx+cdy*cdy<odx*odx+ody*ody;
+        const bool into_claire=s->claire.present && s->claire.anim!=5 && cdx*cdx+cdy*cdy<90*90 && cdx*cdx+cdy*cdy<odx*odx+ody*ody;
         if(into_claire || hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
         else { s->carea_x=next_x;s->carea_y=next_y; }
     }
@@ -1330,7 +1330,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         order[at].y=prop->z;order[at].prop=(int)i;
     }
     bool player_done=false,claire_done=!claire_visible;
-    const HmbtnCustomImage *claire_image=claire_visible ? hmbtn_custom_sprite(HMBTN_CLAIRE,s->claire.facing,s->claire.anim,s->claire.frame) : NULL;
+    const HmbtnCustomImage *claire_image=claire_visible ? hmbtn_custom_sprite(HMBTN_CLAIRE,s->claire.facing,s->claire.anim,s->claire.anim ? s->claire.frame : s->claire.facing) /* idle keeps its facing in the frame */ : NULL;
     for(unsigned n=0;n<=order_count;++n) {
         const int limit=n==order_count ? INT32_MAX : order[n].y;
         for(;;) { /* actors standing further back than the next prop go first, nearest to the viewer last */
@@ -1547,6 +1547,17 @@ void hmbtn_scene_preview_adopt_history(HmbtnScenePreview *s,const char *path)
 { hmbtn_save_library_adopt(s->session,path); }
 bool hmbtn_scene_preview_save_history(HmbtnScenePreview *s,const char *root,const char *slot,char *error,size_t size)
 { return hmbtn_save_library_write(root,slot,s->session,error,size); }
+/* Claire among the villagers: where she stands in the original areas right now (inn terrace, beach). */
+static bool carea_world_claire(const HmbtnScenePreview *s,int32_t at[3],unsigned *facing)
+{
+    if(!s->session->village_ready || !s->session->control.enabled || s->session->visit.active) return false;
+    HmbtnClaireStop cur,prev;carea_claire_clock(s,&cur,&prev);
+    const bool inn=cur.spot==HMBTN_SPOT_INN && s->session->area==48,beach=cur.spot==HMBTN_SPOT_BEACH && s->session->area==56;
+    if(!inn && !beach) return false;
+    at[0]=inn ? -1760 : -1576;at[1]=0;at[2]=inn ? -1626 : -1048;
+    if(facing) *facing=inn ? 3u : 0u;
+    return true;
+}
 bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *error,size_t error_size)
 {
     if(!s) { snprintf(error,error_size,"Missing native scene");return false; }
@@ -1560,6 +1571,28 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
         return hmbtn_title_audio_pump(&s->audio,error,error_size);
     }
     if(s->carea_active) return custom_area_tick(s,input,error,error_size);
+    if(s->opening && !s->carea_active) { /* a chat with Claire out in the village */
+        HmbtnSession *g=s->session;
+        if(s->carea_talk) {
+            HmbtnMessage *m=&g->dialogue.message;
+            (void)hmbtn_farm_clock_tick(&g->game.clock,true);
+            const int sound=hmbtn_message_tick(m,pressed,held);
+            if(sound>=0) hmbtn_sound_effect(s->audio.sound,(unsigned)sound);
+            if(!hmbtn_ui_message_portrait(s->ui,m,error,error_size)) return false;
+            if(m->phase==HMBTN_MESSAGE_CLOSED) s->carea_talk=0;
+            s->dirty=true;
+            return hmbtn_title_audio_pump(&s->audio,error,error_size);
+        }
+        int32_t at[3];
+        if((pressed&HMBTN_PAD_CROSS) && g->menu.mode==HMBTN_MENU_NONE && !g->intro.script.boundary && carea_world_claire(s,at,NULL)) {
+            const int64_t dx=g->intro.player.position[0]-at[0],dz=g->intro.player.position[2]-at[2];
+            if(dx*dx+dz*dz<=450LL*450LL) {
+                if(!carea_claire_talk(s,error,error_size)) return false;
+                s->dirty=true;
+                return hmbtn_title_audio_pump(&s->audio,error,error_size);
+            }
+        }
+    }
     if(!s->opening && (pressed&HMBTN_PAD_START)) reset_camera(s);
     if (s->session->menu.mode==HMBTN_MENU_NONE && (!s->opening || (!s->session->intro.message && !s->session->intro.script.boundary)))
         hmbtn_scene_data_tick(&s->scene);
@@ -1769,19 +1802,16 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
             memcpy(actors[count++].position,a->position,sizeof(a->position));
         }
         /* Claire among the villagers: at the inn terrace from 09:00 and on the beach from 16:00 (see docs/CLAIRE_LIFE.md). */
-        if(s->session->village_ready && (s->session->control.enabled || s->session->visit.active) && !s->session->visit.active && count<500) {
-            HmbtnClaireStop cur,prev;carea_claire_clock(s,&cur,&prev);
-            const bool inn=cur.spot==HMBTN_SPOT_INN && s->session->area==48,beach=cur.spot==HMBTN_SPOT_BEACH && s->session->area==56;
-            if(inn || beach) {
+        {
+            int32_t at[3];unsigned facing;
+            if(count<500 && carea_world_claire(s,at,&facing)) {
                 const HmbtnImageAtlas *atlas;char detail[256]={0};
                 (void)hmbtn_village_art_ensure(&s->village_art,s->data_root,14,detail,sizeof(detail)); /* Mary's art stands in until her own sprite is installed */
                 const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,14,&atlas);
                 if(ani) {
-                    const unsigned facing=inn ? 3u : 0u;
-                    int32_t at[3]={inn ? -1760 : -1576,0,inn ? -1626 : -1048};
                     HmbtnGroundHit hit;
                     for(int yy=0;yy>=-2600;yy-=150) { int32_t probe[3]={at[0],yy,at[2]};if(hmbtn_ground_find(&s->scene.terrain,probe,0xC000,200,&hit)) { at[1]=hit.height;break; } }
-                    actors[count]=(HmbtnWorldSprite){ani,atlas,(HmbtnAnimationPlayer){0,(uint16_t)facing,0},{0},0,0,hmbtn_custom_sprite(HMBTN_CLAIRE,facing,0,0)};
+                    actors[count]=(HmbtnWorldSprite){ani,atlas,(HmbtnAnimationPlayer){0,(uint16_t)facing,0},{0},0,0,hmbtn_custom_sprite(HMBTN_CLAIRE,facing,0,facing)};
                     memcpy(actors[count++].position,at,sizeof(at));
                 }
             }
