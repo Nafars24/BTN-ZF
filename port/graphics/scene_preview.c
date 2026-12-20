@@ -1064,6 +1064,19 @@ static void carea_claire_update(HmbtnScenePreview *s)
     hmbtn_claire_npc_tick(&s->claire,(HmbtnClaireWhere)where,s->carea.mask,hmbtn_area_w_(s->carea.width),hmbtn_area_h_(s->carea.height),&cur,&prev);
 }
 static unsigned carea_facing_to(int dx,int dy) { return dx<0 ? (dy>0 ? 0u : 1u) : (dy<0 ? 2u : 3u); }
+/* Shows text in the original message box. */
+static bool carea_say(HmbtnScenePreview *s,const char *text,char *error,size_t size)
+{
+    HmbtnSession *g=s->session;
+    uint8_t *record=malloc(HMBTN_STORY_TEXT_RECORD);
+    if(!record) { snprintf(error,size,"Out of memory for dialogue");return false; }
+    const bool ok=hmbtn_story_encode(text,-1,record) && hmbtn_message_open(&g->dialogue.message,record,HMBTN_STORY_TEXT_RECORD,error,size)
+        && hmbtn_ui_message_art(s->ui,record,HMBTN_STORY_TEXT_RECORD,error,size);
+    free(record);
+    if(!ok) { if(!error[0]) snprintf(error,size,"The line could not be encoded");return false; }
+    s->carea_talk=1;
+    return true;
+}
 /* Spoken to: she turns to face the player and the original message box shows her line. */
 static bool carea_claire_talk(HmbtnScenePreview *s,char *error,size_t size)
 {
@@ -1074,20 +1087,15 @@ static bool carea_claire_talk(HmbtnScenePreview *s,char *error,size_t size)
     const bool asleep=hmbtn_claire_asleep(&cur);
     const bool first=!(v->talk_flags&HMBTN_VILLAGER_TALKED_TODAY);
     const HmbtnFarmClock *c=&g->game.clock;
-    const char *text=hmbtn_claire_talk(&cur,c->hour,c->weekday,g->game.weather.today!=HMBTN_WEATHER_SUNNY,v->affection,first && !asleep,
+    const bool married=hmbtn_village_flag(&g->village,HMBTN_FLAG_CLAIRE_MARRIED);
+    const char *text=hmbtn_claire_talk(&cur,c->hour,c->weekday,g->game.weather.today!=HMBTN_WEATHER_SUNNY,v->affection,married,first && !asleep,
         c->day*7u+c->hour+(s->carea_talks++));
-    uint8_t *record=malloc(HMBTN_STORY_TEXT_RECORD);
-    if(!record) { snprintf(error,size,"Out of memory for dialogue");return false; }
-    const bool ok=hmbtn_story_encode(text,-1,record) && hmbtn_message_open(&g->dialogue.message,record,HMBTN_STORY_TEXT_RECORD,error,size)
-        && hmbtn_ui_message_art(s->ui,record,HMBTN_STORY_TEXT_RECORD,error,size);
-    free(record);
-    if(!ok) { if(!error[0]) snprintf(error,size,"Claire's line could not be encoded");return false; }
+    if(!carea_say(s,text,error,size)) return false;
     if(!asleep) {
         s->claire.facing=carea_facing_to(s->carea_x-s->claire.x,s->carea_y-s->claire.y);
         s->claire.anim=0;s->claire.frame=0;s->claire.talking=true;
         if(first) v->talk_flags|=HMBTN_VILLAGER_TALKED_TODAY|HMBTN_VILLAGER_DAILY_GAIN; /* the village counts it at the next dawn */
     } else s->claire.talking=false;
-    s->carea_talk=1;
     SDL_Log("Claire talk: spot %s, hour %u, affection %u",hmbtn_claire_spot_name(cur.spot),c->hour,v->affection);
     return true;
 }
@@ -1226,7 +1234,15 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     } else if(!leave && s->carea.door_target[0]) {
         const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
         const int reach=s->carea.door_radius*3;
-        if((input.pressed&HMBTN_PAD_CROSS) && dx*dx+dy*dy<=reach*reach) custom_area_begin_trans(s,1,s->carea.door_target);
+        if((input.pressed&HMBTN_PAD_CROSS) && dx*dx+dy*dy<=reach*reach) {
+            HmbtnClaireStop cur,prev;
+            carea_claire_clock(s,&cur,&prev);
+            const unsigned now=g->game.clock.hour*60u+g->game.clock.minute;
+            if(carea_where(s)==HMBTN_CLAIRE_GARDEN && !hmbtn_claire_house_open(now,&cur)) { /* locked: she is out, or it is night */
+                s->claire.talking=false;
+                if(!carea_say(s,hmbtn_claire_locked_text(now),error,size)) return false;
+            } else custom_area_begin_trans(s,1,s->carea.door_target);
+        }
     }
     if(leave) custom_area_begin_trans(s,4,"");
     return hmbtn_title_audio_pump(&s->audio,error,size);

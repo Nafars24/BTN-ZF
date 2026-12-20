@@ -23,13 +23,16 @@ typedef struct HmbtnClaireStop {
  * prev is the stop before cur (the previous day's last stop at the start of the day). */
 void hmbtn_claire_stop(unsigned weekday,unsigned minute_of_day,bool rainy,HmbtnClaireStop *cur,HmbtnClaireStop *prev);
 const char *hmbtn_claire_spot_name(HmbtnClaireSpot spot);
-/* Number of stops in a schedule (0 normal day, 1 Sunday, 2 rainy day) and one of them, for tests and docs. */
+/* The front door: open only while she is home and between 07:30 and 19:00. */
+bool hmbtn_claire_house_open(unsigned minute_of_day,const HmbtnClaireStop *cur);
+const char *hmbtn_claire_locked_text(unsigned minute_of_day);
+/* Number of stops in a schedule (0 normal day, 1 rainy day) and one of them, for tests and docs. */
 unsigned hmbtn_claire_schedule_size(unsigned which);
 bool hmbtn_claire_schedule_stop(unsigned which,unsigned index,HmbtnClaireStop *out);
 
 /* Dialogue. affection is her 0..65535 affection; first_today is true for the first talk of the day.
  * Returns plain ASCII for hmbtn_story_encode (wraps and pages itself). The text lives in a static buffer. */
-const char *hmbtn_claire_talk(const HmbtnClaireStop *cur,unsigned hour,unsigned weekday,bool rainy,unsigned affection,bool first_today,unsigned seed);
+const char *hmbtn_claire_talk(const HmbtnClaireStop *cur,unsigned hour,unsigned weekday,bool rainy,unsigned affection,bool married,bool first_today,unsigned seed);
 bool hmbtn_claire_asleep(const HmbtnClaireStop *cur);
 
 /* Walking Claire. One instance; the scene calls tick every frame while a custom area is shown. */
