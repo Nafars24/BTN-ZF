@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "../game/custom_area.h"
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -87,10 +86,11 @@ bool hmbtn_custom_area_exists(const char *extra_root,const char *name)
         SDL_snprintf(r[n++],sizeof(r[0]),"%s../assets",base);SDL_snprintf(r[n++],sizeof(r[0]),"%s../../assets",base);SDL_snprintf(r[n++],sizeof(r[0]),"%s../../../assets",base);
     }
     for(unsigned i=0;i<n;++i) {
-        char path[800];SDL_snprintf(path,sizeof(path),"%s/custom_areas/%s/area.txt",r[i],name);
-        FILE *f=fopen(path,"rb");if(f) { fclose(f);return true; }
+        char path[800];
+        SDL_snprintf(path,sizeof(path),"%s/custom_areas/%s/area.txt",r[i],name);
+        SDL_IOStream *f=SDL_IOFromFile(path,"rb");if(f) { SDL_CloseIO(f);return true; }
         SDL_snprintf(path,sizeof(path),"%s/%s/area.txt",r[i],name);
-        f=fopen(path,"rb");if(f) { fclose(f);return true; }
+        f=SDL_IOFromFile(path,"rb");if(f) { SDL_CloseIO(f);return true; }
     }
     return false;
 }
