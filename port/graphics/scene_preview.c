@@ -79,7 +79,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;HmbtnClaireNpc claire;int carea_talk;unsigned carea_talks;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
+    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;HmbtnClaireNpc claire;int carea_talk;unsigned wface; /* 0 none, else 1+facing while Claire chats in the village */unsigned carea_talks;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -1555,7 +1555,7 @@ static bool carea_world_claire(const HmbtnScenePreview *s,int32_t at[3],unsigned
     const bool inn=cur.spot==HMBTN_SPOT_INN && s->session->area==48,beach=cur.spot==HMBTN_SPOT_BEACH && s->session->area==56;
     if(!inn && !beach) return false;
     at[0]=inn ? -1760 : -1576;at[1]=0;at[2]=inn ? -1626 : -1048;
-    if(facing) *facing=inn ? 3u : 0u;
+    if(facing) *facing=s->wface ? s->wface-1 : inn ? 3u : 0u;
     return true;
 }
 bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *error,size_t error_size)
@@ -1579,7 +1579,7 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
             const int sound=hmbtn_message_tick(m,pressed,held);
             if(sound>=0) hmbtn_sound_effect(s->audio.sound,(unsigned)sound);
             if(!hmbtn_ui_message_portrait(s->ui,m,error,error_size)) return false;
-            if(m->phase==HMBTN_MESSAGE_CLOSED) s->carea_talk=0;
+            if(m->phase==HMBTN_MESSAGE_CLOSED) { s->carea_talk=0;s->wface=0; }
             s->dirty=true;
             return hmbtn_title_audio_pump(&s->audio,error,error_size);
         }
@@ -1588,6 +1588,7 @@ bool hmbtn_scene_preview_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char 
             const int64_t dx=g->intro.player.position[0]-at[0],dz=g->intro.player.position[2]-at[2];
             if(dx*dx+dz*dz<=450LL*450LL) {
                 if(!carea_claire_talk(s,error,error_size)) return false;
+                s->wface=1+((g->intro.player.facing+2u)&3u); /* she turns to look back at the player */
                 s->dirty=true;
                 return hmbtn_title_audio_pump(&s->audio,error,error_size);
             }
