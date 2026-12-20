@@ -34,6 +34,8 @@
 #include "hd_layer.h"
 #include "../game/custom_area.h"
 #include "../game/world_props.h"
+#include "../game/claire_life.h"
+#include "../game/village.h"
 #include "world_props_art.h"
 #include "village_talk.h"
 #include "house_control.h"
@@ -77,7 +79,7 @@ struct HmbtnScenePreview {
     bool hd_active;
     HmbtnCustomArea carea;bool carea_tried,carea_loaded,carea_active,carea_armed;
     int carea_x,carea_y;unsigned carea_facing;HmbtnAnimationPlayer carea_sprite;
-    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
+    uint8_t *carea_base,*carea_view;size_t carea_base_cap;int carea_key;int carea_trans,carea_trans_t;char carea_trans_target[32];float carea_fade,carea_door;int carea_pre,carea_post;HmbtnClaireNpc claire;int carea_talk;unsigned carea_talks;int carea_walk_x,carea_walk_y;int carea_ret_x,carea_ret_z,carea_ret_facing;
     int32_t centre_x, centre_z;
     bool dirty;
     bool opening,restoring; /* Resource restoration must not run area-entry rules. */
@@ -1007,6 +1009,7 @@ static void custom_area_check_entrance(HmbtnScenePreview *s)
     s->carea_armed=false;s->carea_pre=1; /* the farm fades to black first, see custom_area_activate */
     SDL_Log("Custom area '%s': fading out of the farm",s->carea.name);
 }
+static void carea_claire_arrive(HmbtnScenePreview *s);
 static void custom_area_activate(HmbtnScenePreview *s)
 {
     HmbtnSession *g=s->session;
@@ -1015,6 +1018,7 @@ static void custom_area_activate(HmbtnScenePreview *s)
     s->carea_x=s->carea.spawn_x;s->carea_y=s->carea.spawn_y;s->carea_facing=2;
     s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
     s->carea_trans=3;s->carea_trans_t=0;s->carea_fade=1;
+    carea_claire_arrive(s);
     s->dirty=true;
     SDL_Log("Custom area '%s' entered at day %u hour %u",s->carea.name,(unsigned)g->game.clock.day+1u,g->game.clock.hour);
 }
@@ -1029,6 +1033,64 @@ static void custom_area_leave(HmbtnScenePreview *s)
     memcpy(g->intro.camera,p->position,sizeof(g->intro.camera));
     s->dirty=true;
 }
+/* ---- Claire inside the custom areas ---- */
+static int carea_where(const HmbtnScenePreview *s)
+{
+    return !strcmp(s->carea.name,"claire_home") ? HMBTN_CLAIRE_GARDEN : !strcmp(s->carea.name,"claire_house") ? HMBTN_CLAIRE_HOUSE : -1;
+}
+static void carea_claire_clock(const HmbtnScenePreview *s,HmbtnClaireStop *cur,HmbtnClaireStop *prev)
+{
+    const HmbtnFarmClock *c=&s->session->game.clock;
+    hmbtn_claire_stop(c->weekday,c->hour*60u+c->minute,s->session->game.weather.today!=HMBTN_WEATHER_SUNNY,cur,prev);
+}
+static void carea_claire_arrive(HmbtnScenePreview *s)
+{
+    const int where=carea_where(s);
+    HmbtnClaireStop cur,prev;
+    hmbtn_claire_npc_reset(&s->claire);
+    s->carea_talk=0;
+    if(where<0) return;
+    carea_claire_clock(s,&cur,&prev);
+    const HmbtnFarmClock *c=&s->session->game.clock;
+    hmbtn_claire_npc_arrive(&s->claire,(HmbtnClaireWhere)where,s->carea.mask,hmbtn_area_w_(s->carea.width),hmbtn_area_h_(s->carea.height),
+        &cur,&prev,c->hour*60u+c->minute);
+}
+static void carea_claire_update(HmbtnScenePreview *s)
+{
+    const int where=carea_where(s);
+    if(where<0) return;
+    HmbtnClaireStop cur,prev;
+    carea_claire_clock(s,&cur,&prev);
+    hmbtn_claire_npc_tick(&s->claire,(HmbtnClaireWhere)where,s->carea.mask,hmbtn_area_w_(s->carea.width),hmbtn_area_h_(s->carea.height),&cur,&prev);
+}
+static unsigned carea_facing_to(int dx,int dy) { return dx<0 ? (dy>0 ? 0u : 1u) : (dy<0 ? 2u : 3u); }
+/* Spoken to: she turns to face the player and the original message box shows her line. */
+static bool carea_claire_talk(HmbtnScenePreview *s,char *error,size_t size)
+{
+    HmbtnSession *g=s->session;
+    HmbtnClaireStop cur,prev;
+    carea_claire_clock(s,&cur,&prev);
+    HmbtnVillager *v=&g->village.people[HMBTN_CLAIRE];
+    const bool asleep=hmbtn_claire_asleep(&cur);
+    const bool first=!(v->talk_flags&HMBTN_VILLAGER_TALKED_TODAY);
+    const HmbtnFarmClock *c=&g->game.clock;
+    const char *text=hmbtn_claire_talk(&cur,c->hour,c->weekday,g->game.weather.today!=HMBTN_WEATHER_SUNNY,v->affection,first && !asleep,
+        c->day*7u+c->hour+(s->carea_talks++));
+    uint8_t *record=malloc(HMBTN_STORY_TEXT_RECORD);
+    if(!record) { snprintf(error,size,"Out of memory for dialogue");return false; }
+    const bool ok=hmbtn_story_encode(text,-1,record) && hmbtn_message_open(&g->dialogue.message,record,HMBTN_STORY_TEXT_RECORD,error,size)
+        && hmbtn_ui_message_art(s->ui,record,HMBTN_STORY_TEXT_RECORD,error,size);
+    free(record);
+    if(!ok) { if(!error[0]) snprintf(error,size,"Claire's line could not be encoded");return false; }
+    if(!asleep) {
+        s->claire.facing=carea_facing_to(s->carea_x-s->claire.x,s->carea_y-s->claire.y);
+        s->claire.anim=0;s->claire.frame=0;s->claire.talking=true;
+        if(first) v->talk_flags|=HMBTN_VILLAGER_TALKED_TODAY|HMBTN_VILLAGER_DAILY_GAIN; /* the village counts it at the next dawn */
+    } else s->claire.talking=false;
+    s->carea_talk=1;
+    SDL_Log("Claire talk: spot %s, hour %u, affection %u",hmbtn_claire_spot_name(cur.spot),c->hour,v->affection);
+    return true;
+}
 static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y)
 {
     HmbtnCustomArea next;memset(&next,0,sizeof(next));
@@ -1037,6 +1099,7 @@ static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y
     s->carea=next;s->carea_key=-1;
     s->carea_x=x>=0 ? x : s->carea.spawn_x;s->carea_y=x>=0 ? y : s->carea.spawn_y;
     s->dirty=true;
+    carea_claire_arrive(s);
     SDL_Log("Custom area '%s' entered",name);
     return true;
 }
@@ -1124,6 +1187,17 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
 {
     HmbtnSession *g=s->session;
     bool leave=false;
+    if(s->carea_talk) { /* a conversation: the clock waits, the message box has the controls */
+        HmbtnMessage *m=&g->dialogue.message;
+        (void)hmbtn_farm_clock_tick(&g->game.clock,true);
+        const int sound=hmbtn_message_tick(m,input.pressed,input.held);
+        if(sound>=0) hmbtn_sound_effect(s->audio.sound,(unsigned)sound);
+        if(!hmbtn_ui_message_portrait(s->ui,m,error,size)) return false;
+        if(m->phase==HMBTN_MESSAGE_CLOSED) { s->carea_talk=0;s->claire.talking=false; }
+        s->dirty=true;
+        return hmbtn_title_audio_pump(&s->audio,error,size);
+    }
+    carea_claire_update(s);
     if(s->carea_trans) return custom_area_trans_tick(s,error,size);
     (void)hmbtn_farm_clock_tick(&g->game.clock,false);
     if(g->game.clock.hour>=23) leave=true; /* the rest of the night belongs to the farm: no day rollover in here */
@@ -1132,7 +1206,9 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     bool moved=hmbtn_custom_area_step(&s->carea,&next_x,&next_y,input.held,&s->carea_facing,&leave);
     if(moved) {
         const int32_t to[3]={next_x,0,next_y};
-        if(hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
+        const int cdx=next_x-s->claire.x,cdy=next_y-s->claire.y,odx=s->carea_x-s->claire.x,ody=s->carea_y-s->claire.y;
+        const bool into_claire=s->claire.present && s->claire.anim!=5 && cdx*cdx+cdy*cdy<40*40 && cdx*cdx+cdy*cdy<odx*odx+ody*ody;
+        if(into_claire || hmbtn_world_props_blocked((unsigned)s->carea.prop_area,to,g->game.clock.year,g->game.clock.season,g->game.clock.day)) { moved=false;leave=false; }
         else { s->carea_x=next_x;s->carea_y=next_y; }
     }
     if(moved) {
@@ -1144,6 +1220,9 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     s->dirty=true;
     if(leave && s->carea.parent[0] && g->game.clock.hour<23) {
         custom_area_begin_trans(s,2,s->carea.parent);leave=false;
+    } else if(!leave && s->claire.present && (input.pressed&HMBTN_PAD_CROSS)
+            && (s->claire.x-s->carea_x)*(s->claire.x-s->carea_x)+(s->claire.y-s->carea_y)*(s->claire.y-s->carea_y)<=130*130) {
+        if(!carea_claire_talk(s,error,size)) return false;
     } else if(!leave && s->carea.door_target[0]) {
         const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
         const int reach=s->carea.door_radius*3;
@@ -1151,6 +1230,19 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     }
     if(leave) custom_area_begin_trans(s,4,"");
     return hmbtn_title_audio_pump(&s->audio,error,size);
+}
+static void carea_shadow(uint8_t *view,int sx,int sy,int rx,int ry)
+{
+    if(rx<2 || ry<2) return;
+    for(int yy=-ry;yy<=ry;++yy) for(int xx=-rx;xx<=rx;++xx) {
+        const float d=(float)(xx*xx)/(float)(rx*rx)+(float)(yy*yy)/(float)(ry*ry);
+        if(d>=1.0f) continue;
+        const int px=sx+xx,py=sy+yy;
+        if(px<0||py<0||px>=HMBTN_HD_WIDTH||py>=HMBTN_HD_HEIGHT) continue;
+        const unsigned keep=256u-(unsigned)((1.0f-d)*120.0f);
+        uint8_t *q=view+((size_t)py*HMBTN_HD_WIDTH+(size_t)px)*4;
+        for(int c=0;c<3;++c) q[c]=(uint8_t)((q[c]*keep)>>8);
+    }
 }
 static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *error,size_t size)
 {
@@ -1205,18 +1297,10 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
             for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((((s->carea.doorleaf[ls+c]*shade)>>8)*la+s->carea_view[i*4+c]*(255-la)+127)/255);
         }
     }
-    {   /* soft ground shadow under the player's feet */
-        const int sx=(s->carea_x-cam_x),sy=(s->carea_y-cam_y),rx=30*s->carea.player_scale/100,ry=11*s->carea.player_scale/100;
-        for(int yy=-ry;yy<=ry;++yy) for(int xx=-rx;xx<=rx;++xx) {
-            const float d=(float)(xx*xx)/(float)(rx*rx)+(float)(yy*yy)/(float)(ry*ry);
-            if(d>=1.0f) continue;
-            const int px=sx+xx,py=sy+yy;
-            if(px<0||py<0||px>=HMBTN_HD_WIDTH||py>=HMBTN_HD_HEIGHT) continue;
-            const unsigned keep=256u-(unsigned)((1.0f-d)*100.0f);
-            uint8_t *q=s->carea_view+((size_t)py*HMBTN_HD_WIDTH+(size_t)px)*4;
-            for(int c=0;c<3;++c) q[c]=(uint8_t)((q[c]*keep)>>8);
-        }
-    }
+    /* soft ground shadows under the feet of the player and of Claire */
+    carea_shadow(s->carea_view,s->carea_x-cam_x,s->carea_y-cam_y,30*s->carea.player_scale/100,11*s->carea.player_scale/100);
+    const bool claire_visible=s->claire.present && carea_where(s)>=0;
+    if(claire_visible && s->claire.anim!=5) carea_shadow(s->carea_view,s->claire.x-cam_x,s->claire.y-cam_y,26,10);
     memset(s->pixels,0,FRAME_BYTES); /* alpha 0 = show the HD backdrop */
     /* Props and the player, back to front by feet height; props use backdrop pixels in x and z. */
     HmbtnHdMark marks[HMBTN_HD_MARKS];unsigned mark_count=0;
@@ -1229,12 +1313,21 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         while(at && order[at-1].y>prop->z) { order[at]=order[at-1];--at; }
         order[at].y=prop->z;order[at].prop=(int)i;
     }
-    bool player_done=false;
+    bool player_done=false,claire_done=!claire_visible;
+    const HmbtnCustomImage *claire_image=claire_visible ? hmbtn_custom_sprite(HMBTN_CLAIRE,s->claire.facing,s->claire.anim,s->claire.frame) : NULL;
     for(unsigned n=0;n<=order_count;++n) {
-        if(!player_done && (n==order_count || order[n].y>s->carea_y)) {
-            player_done=true;
-            if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,(s->carea_x-cam_x)/HMBTN_HD_SCALE,
-                    (s->carea_y-cam_y)/HMBTN_HD_SCALE,4096*s->carea.player_scale/100,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
+        const int limit=n==order_count ? INT32_MAX : order[n].y;
+        for(;;) { /* actors standing further back than the next prop go first, nearest to the viewer last */
+            const bool p_ready=!player_done && limit>s->carea_y,c_ready=!claire_done && limit>s->claire.y;
+            if(!p_ready && !c_ready) break;
+            if(c_ready && (!p_ready || s->claire.y<=s->carea_y)) {
+                claire_done=true;
+                if(claire_image) hmbtn_custom_image_draw(claire_image,(s->claire.x-cam_x)/HMBTN_HD_SCALE,(s->claire.y-cam_y)/HMBTN_HD_SCALE,s->pixels,320,240);
+            } else {
+                player_done=true;
+                if(!hmbtn_animation_draw_scaled(&s->player_animation,s->player_atlas,&s->carea_sprite,(s->carea_x-cam_x)/HMBTN_HD_SCALE,
+                        (s->carea_y-cam_y)/HMBTN_HD_SCALE,4096*s->carea.player_scale/100,s->pixels,320,240,FRAME_BYTES,error,size)) return false;
+            }
         }
         if(n==order_count) break;
         const HmbtnWorldProp *prop=hmbtn_world_props_get((unsigned)order[n].prop);
@@ -1245,6 +1338,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
             marks[mark_count++]=(HmbtnHdMark){image,fx,fy};
         } else hmbtn_custom_image_draw(image,fx,fy,s->pixels,320,240);
     }
+    if(s->carea_talk && !hmbtn_new_game_ui_draw(s->ui,&s->session->dialogue,s->session->runtime.ticks,s->pixels,error,size)) return false;
     hmbtn_hd_compose_base(s->pixels,marks,mark_count,s->carea_view,s->hd_pixels);
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;

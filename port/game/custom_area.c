@@ -58,11 +58,19 @@ void hmbtn_custom_area_free(HmbtnCustomArea *a)
 bool hmbtn_custom_area_step(const HmbtnCustomArea *a,int *x,int *y,uint32_t held,unsigned *facing,bool *exit)
 {
     int dx=0,dy=0;
-    /* Same pad directions as the original isometric walk: right = +x, down = -z, left = -x, up = +z. */
-    if(held&HMBTN_PAD_RIGHT) { dx+=2;dy+=1;if(facing) *facing=3; }
-    if(held&HMBTN_PAD_DOWN) { dx-=2;dy+=1;if(facing) *facing=0; }
-    if(held&HMBTN_PAD_LEFT) { dx-=2;dy-=1;if(facing) *facing=1; }
-    if(held&HMBTN_PAD_UP) { dx+=2;dy-=1;if(facing) *facing=2; }
+    /* Same pad directions as the original isometric walk: right = +x, down = -z, left = -x, up = +z.
+     * With two directions held the character keeps looking the way it already faced, so the
+     * sprite does not flicker between the two. */
+    unsigned want[4];unsigned wants=0;
+    if(held&HMBTN_PAD_RIGHT) { dx+=2;dy+=1;want[wants++]=3; }
+    if(held&HMBTN_PAD_DOWN) { dx-=2;dy+=1;want[wants++]=0; }
+    if(held&HMBTN_PAD_LEFT) { dx-=2;dy-=1;want[wants++]=1; }
+    if(held&HMBTN_PAD_UP) { dx+=2;dy-=1;want[wants++]=2; }
+    if(wants && facing) {
+        bool keep=false;
+        for(unsigned i=0;i<wants;++i) if(want[i]==*facing) keep=true;
+        if(!keep) *facing=want[wants-1];
+    }
     if(exit) *exit=false;
     if(!dx && !dy) return false;
     /* Same ratio as the original: run (circle) moves 73 per tick, walk 41. */
