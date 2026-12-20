@@ -20,3 +20,7 @@ Pressing Cross at a locked door shows a message instead of opening it.
 ## Dialogue stages
 0 stranger (< 400), 1 friend (< 400..900), 2 fond (< 1500), 3 in love (>= 1500), 4 married
 (`HMBTN_FLAG_CLAIRE_MARRIED`). Every line is plain ASCII that fits the original font; the test encodes all of them.
+
+## In the village
+From 09:00 to 12:00 Claire stands on the inn terrace (area 48) and from 16:00 to 17:00 on the beach (area 56), drawn as a world sprite
+like the villagers. Positions were read from the original terrain with the map dump.

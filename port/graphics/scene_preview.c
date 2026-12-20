@@ -1768,6 +1768,24 @@ bool hmbtn_scene_preview_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *
                 hmbtn_custom_sprite(id,a->facing,a->sprite.animation,a->sprite.frame)};
             memcpy(actors[count++].position,a->position,sizeof(a->position));
         }
+        /* Claire among the villagers: at the inn terrace from 09:00 and on the beach from 16:00 (see docs/CLAIRE_LIFE.md). */
+        if(s->session->village_ready && (s->session->control.enabled || s->session->visit.active) && !s->session->visit.active && count<500) {
+            HmbtnClaireStop cur,prev;carea_claire_clock(s,&cur,&prev);
+            const bool inn=cur.spot==HMBTN_SPOT_INN && s->session->area==48,beach=cur.spot==HMBTN_SPOT_BEACH && s->session->area==56;
+            if(inn || beach) {
+                const HmbtnImageAtlas *atlas;char detail[256]={0};
+                (void)hmbtn_village_art_ensure(&s->village_art,s->data_root,14,detail,sizeof(detail)); /* Mary's art stands in until her own sprite is installed */
+                const HmbtnAnimation *ani=hmbtn_village_art_actor(&s->village_art,14,&atlas);
+                if(ani) {
+                    const unsigned facing=inn ? 3u : 0u;
+                    int32_t at[3]={inn ? -1760 : -1576,0,inn ? -1626 : -1048};
+                    HmbtnGroundHit hit;
+                    for(int yy=0;yy>=-2600;yy-=150) { int32_t probe[3]={at[0],yy,at[2]};if(hmbtn_ground_find(&s->scene.terrain,probe,0xC000,200,&hit)) { at[1]=hit.height;break; } }
+                    actors[count]=(HmbtnWorldSprite){ani,atlas,(HmbtnAnimationPlayer){0,(uint16_t)facing,0},{0},0,0,hmbtn_custom_sprite(HMBTN_CLAIRE,facing,0,0)};
+                    memcpy(actors[count++].position,at,sizeof(at));
+                }
+            }
+        }
         unsigned player_sprite=0;bool player_drawn=false;
         if (s->opening && s->session->intro.player.visible) {
             player_sprite=count;player_drawn=true;
