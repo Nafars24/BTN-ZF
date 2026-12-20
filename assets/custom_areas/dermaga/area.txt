@@ -4,6 +4,6 @@ backdrop day day.png
 backdrop dusk dusk.png
 backdrop night night.png
 mask mask.png
-spawn 1759 983
+spawn 2633 1472
 speed 6
-size 3840 1519
+size 5400 2274
