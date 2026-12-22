@@ -344,7 +344,7 @@ bool hmbtn_updater_check_and_install(void)
     HINSTANCE inst=GetModuleHandleW(NULL);
     WNDCLASSEXW wc;memset(&wc,0,sizeof(wc));
     wc.cbSize=sizeof(wc);wc.lpfnWndProc=wnd_proc;wc.hInstance=inst;wc.lpszClassName=L"BtnRebornUpdater";
-    wc.hCursor=LoadCursorW(NULL,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);
+    wc.hCursor=LoadCursorW(NULL,MAKEINTRESOURCEW(32512));wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);
     wc.hIcon=LoadIconW(inst,MAKEINTRESOURCEW(1));
     if(!RegisterClassExW(&wc)) return false;
     const int cw=460,ch=250;
