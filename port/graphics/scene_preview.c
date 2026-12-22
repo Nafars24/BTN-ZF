@@ -1292,10 +1292,8 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     const size_t hd_bytes=(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT*4;
     if(!s->hd_pixels) s->hd_pixels=malloc(hd_bytes);
     const int aw=hmbtn_area_w_(s->carea.width),ah=hmbtn_area_h_(s->carea.height);
-    const size_t base_need=(size_t)aw*(size_t)ah*4;
-    if(s->carea_base_cap<base_need) { free(s->carea_base);s->carea_base=malloc(base_need);s->carea_base_cap=s->carea_base ? base_need : 0;s->carea_key=-1; }
     if(!s->carea_view) s->carea_view=malloc(hd_bytes);
-    if(!s->hd_pixels || !s->carea_base || !s->carea_view) { snprintf(error,size,"Out of memory for custom area");return false; }
+    if(!s->hd_pixels || !s->carea_view) { snprintf(error,size,"Out of memory for custom area");return false; }
     /* Large areas scroll: the camera follows the player in whole low-resolution pixels. */
     int cam_x=s->carea_x-HMBTN_HD_WIDTH/2,cam_y=s->carea_y-HMBTN_HD_HEIGHT*5/8;
     if(cam_x>aw-HMBTN_HD_WIDTH) cam_x=aw-HMBTN_HD_WIDTH;
@@ -1309,15 +1307,11 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         (void)SDL_SetTextureScaleMode(s->texture_hd,SDL_SCALEMODE_LINEAR);
     }
     const HmbtnFarmClock *clock=&s->session->game.clock;
-    const int key=(int)(clock->hour*60+clock->minute);
-    if(key!=s->carea_key) {
+    { /* only the visible window is blended (the whole picture is far too big to redo every minute) */
         float w[HMBTN_AREA_TIMES];
         hmbtn_custom_area_weights(clock->hour,clock->minute,w);
-        hmbtn_custom_area_blend(&s->carea,w,s->carea_base);
-        s->carea_key=key;
+        hmbtn_custom_area_blend_window(&s->carea,w,s->carea_view,cam_x,cam_y,HMBTN_HD_WIDTH,HMBTN_HD_HEIGHT);
     }
-    for(int row=0;row<HMBTN_HD_HEIGHT;++row)
-        memcpy(s->carea_view+(size_t)row*HMBTN_HD_WIDTH*4,s->carea_base+((size_t)(cam_y+row)*(size_t)aw+(size_t)cam_x)*4,(size_t)HMBTN_HD_WIDTH*4);
     if(s->carea.dooropen && s->carea_door>0.0f) { /* the door swings outwards; drawn into the backdrop so the player stays in front */
         const float dp=s->carea_door>1.0f ? 1.0f : s->carea_door;
         const float th=dp*1.5f,cs=cosf(th),sn=sinf(th);
@@ -1384,10 +1378,9 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     if(s->carea_talk && !hmbtn_new_game_ui_draw(s->ui,&s->session->dialogue,s->session->runtime.ticks,s->pixels,error,size)) return false;
     hmbtn_hd_compose_base(s->pixels,marks,mark_count,s->carea_view,s->hd_pixels);
     if(s->carea.occlude) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) { /* buildings the player walks behind: put the picture back on top */
-        const size_t pix=(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH));
-        const unsigned a=s->carea.occlude[pix];
+        const unsigned a=s->carea.occlude[(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH))];
         if(!a) continue;
-        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea_base[pix*4+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea_view[(size_t)(i)*4+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
     }
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;

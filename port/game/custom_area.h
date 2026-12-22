@@ -49,6 +49,8 @@ bool hmbtn_custom_area_step(const HmbtnCustomArea *area,int *x,int *y,uint32_t h
 /* Weights of the four backdrops (dawn, day, dusk, night) for a clock time; they sum to 1. */
 void hmbtn_custom_area_weights(unsigned hour,unsigned minute,float weights[HMBTN_AREA_TIMES]);
 /* base = weighted mix of the backdrops (all present ones), RGBA, HMBTN_AREA_W*HMBTN_AREA_H*4. */
+/* Same blend, but only for the window (x0,y0,w,h) of the picture, written tightly packed into out (w*h*4). Cheap enough to run every frame. */
+void hmbtn_custom_area_blend_window(const HmbtnCustomArea *area,const float weights[HMBTN_AREA_TIMES],uint8_t *out,int x0,int y0,int w,int h);
 void hmbtn_custom_area_blend(const HmbtnCustomArea *area,const float weights[HMBTN_AREA_TIMES],uint8_t *out);
 bool hmbtn_custom_area_at_entrance(const HmbtnCustomArea *area,unsigned game_area,int x,int z);
 #endif

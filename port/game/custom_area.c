@@ -131,6 +131,37 @@ void hmbtn_custom_area_blend(const HmbtnCustomArea *a,const float weights[HMBTN_
     for(size_t i=0;i<pixels;++i) out[i*4+3]=255;
 }
 
+void hmbtn_custom_area_blend_window(const HmbtnCustomArea *a,const float weights[HMBTN_AREA_TIMES],uint8_t *out,int x0,int y0,int w,int h)
+{
+    const size_t aw=(size_t)hmbtn_area_w_(a->width);
+    float use[HMBTN_AREA_TIMES],total=0;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) { use[i]=a->rgba[i] ? weights[i] : 0;total+=use[i]; }
+    if(total<=0) {
+        for(int i=0;i<HMBTN_AREA_TIMES;++i) use[i]=0;
+        int pick=a->rgba[HMBTN_AREA_DAY] ? HMBTN_AREA_DAY : -1;
+        for(int i=0;pick<0 && i<HMBTN_AREA_TIMES;++i) if(a->rgba[i]) pick=i;
+        if(pick<0) { memset(out,0,(size_t)w*(size_t)h*4);return; }
+        use[pick]=total=1;
+    }
+    int idx[HMBTN_AREA_TIMES],n=0;
+    for(int i=0;i<HMBTN_AREA_TIMES;++i) if(use[i]>0.001f) idx[n++]=i;
+    unsigned fixed[HMBTN_AREA_TIMES];
+    for(int k=0;k<n;++k) fixed[k]=(unsigned)(use[idx[k]]/total*256.0f+0.5f);
+    for(int row=0;row<h;++row) {
+        const size_t src=((size_t)(y0+row)*aw+(size_t)x0)*4;
+        uint8_t *dst=out+(size_t)row*(size_t)w*4;
+        if(n==1) { memcpy(dst,a->rgba[idx[0]]+src,(size_t)w*4);continue; }
+        for(int i=0;i<w;++i) {
+            for(int c=0;c<3;++c) {
+                unsigned v=0;
+                for(int k=0;k<n;++k) v+=fixed[k]*a->rgba[idx[k]][src+(size_t)i*4+(size_t)c];
+                v>>=8;dst[i*4+c]=(uint8_t)(v>255 ? 255 : v);
+            }
+            dst[i*4+3]=255;
+        }
+    }
+}
+
 bool hmbtn_custom_area_at_entrance(const HmbtnCustomArea *a,unsigned game_area,int x,int z)
 {
     if(a->entrance_area<0 || (int)game_area!=a->entrance_area) return false;
