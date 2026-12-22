@@ -1231,6 +1231,8 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
             long best=0;
             for(int i=0;i<s->carea.gate_count;++i) {
                 const long gx=next_x-s->carea.gate[i].x,gy=next_y-s->carea.gate[i].y;
+                const long r=s->carea.gate[i].radius;
+                if(r>0 && gx*gx+gy*gy>r*r) continue;
                 if(gate<0 || gx*gx+gy*gy<best) { gate=i;best=gx*gx+gy*gy; }
             }
         }

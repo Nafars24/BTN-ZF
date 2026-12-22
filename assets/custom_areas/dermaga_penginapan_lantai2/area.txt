@@ -1,0 +1,10 @@
+# Penginapan lantai 2 (dermaga). Tangga turun di sisi kiri.
+name dermaga_penginapan_lantai2
+backdrop day interior_day.png
+mask mask.png
+props 241
+spawn 506 562
+size 1536 1024
+speed 4
+parent dermaga_penginapan 288 575
+gate 486 527 dermaga_penginapan 288 575 260
