@@ -8,5 +8,5 @@ size 1536 1024
 speed 4
 # keluar lewat keset di sudut bawah -> depan pintu penginapan di dermaga
 parent dermaga 2840 1790
-# tangga ke lantai 2 (radius kecil supaya keset tetap keluar ke dermaga)
-gate 339 550 dermaga_penginapan_lantai2 506 562 260
+# tangga ke lantai 2: pemicu di tengah anak tangga (radius kecil supaya keset tetap keluar ke dermaga)
+gate 445 478 dermaga_penginapan_lantai2 333 553 110
