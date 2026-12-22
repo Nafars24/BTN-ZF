@@ -52,6 +52,7 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
             area->doorleaf_w=minx<area->doorleaf_hinge ? area->doorleaf_hinge-minx : 0;
         }
         if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
+        if(area->occlude_file[0]) area->occlude=load_rgba(roots,count,name,area->occlude_file,true,area->width,area->height);
         if(!area->mask || !area->rgba[HMBTN_AREA_DAY]) { hmbtn_custom_area_free(area);continue; }
         SDL_Log("Custom area '%s' loaded from %s",area->name,dir);
         return true;

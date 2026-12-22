@@ -1383,11 +1383,33 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     }
     if(s->carea_talk && !hmbtn_new_game_ui_draw(s->ui,&s->session->dialogue,s->session->runtime.ticks,s->pixels,error,size)) return false;
     hmbtn_hd_compose_base(s->pixels,marks,mark_count,s->carea_view,s->hd_pixels);
+    if(s->carea.occlude) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) { /* buildings the player walks behind: put the picture back on top */
+        const size_t pix=(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH));
+        const unsigned a=s->carea.occlude[pix];
+        if(!a) continue;
+        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea_base[pix*4+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+    }
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;
         const unsigned a=s->carea.foreground[src+3];
         if(!a) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.foreground[src+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+    }
+    for(int mk=0;mk<s->carea.marker_count;++mk) { /* "here" arrow: bobs above the spot, drawn over everything */
+        const int bob=(int)(7.0f*sinf((float)s->session->runtime.ticks*0.11f));
+        const int tx=s->carea.marker[mk].x-cam_x,ty=s->carea.marker[mk].y-cam_y-8+bob;
+        for(int dy=-62;dy<=3;++dy) for(int dx=-26;dx<=26;++dx) {
+            const int px=tx+dx,py=ty+dy;
+            if(px<0 || py<0 || px>=HMBTN_HD_WIDTH || py>=HMBTN_HD_HEIGHT) continue;
+            const int up=-dy; /* height above the tip */
+            const bool head=up>=0 && up<=26 && abs(dx)<=up;
+            const bool shaft=up>26 && up<=60 && abs(dx)<=8;
+            const bool head_o=up>=-3 && up<=29 && abs(dx)<=up+3,shaft_o=up>26 && up<=63 && abs(dx)<=11;
+            if(!(head_o||shaft_o)) continue;
+            uint8_t *d=&s->hd_pixels[((size_t)py*HMBTN_HD_WIDTH+(size_t)px)*4];
+            if(head||shaft) { d[0]=255;d[1]=(uint8_t)(205+(up>>2));d[2]=40; }
+            else { d[0]=70;d[1]=40;d[2]=10; }
+        }
     }
     if(s->carea_fade>0.0f) {
         const unsigned keep=(unsigned)((1.0f-(s->carea_fade>1.0f ? 1.0f : s->carea_fade))*256.0f);
