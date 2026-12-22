@@ -12,4 +12,3 @@ size 5263 2174
 gate 3735 1000 recreation_park 400 400
 gate 3880 1665 town_entrance 400 400
 occlude occlude.png
-marker 2830 1582
