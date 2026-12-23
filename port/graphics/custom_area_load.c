@@ -49,7 +49,13 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         if(area->doorleaf) { /* width of the cut-out leaf, counted from the hinge */
             int minx=area->width;
             for(int y=0;y<area->height;++y) for(int x=0;x<area->width && x<minx;++x) if(area->doorleaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { minx=x;break; }
-            area->doorleaf_w=minx<area->doorleaf_hinge ? area->doorleaf_hinge-minx : 0;
+            if(minx<area->doorleaf_hinge) area->doorleaf_w=area->doorleaf_hinge-minx;
+            else { /* hinge on the left edge: the leaf lies to the right of it */
+                int maxx=0;
+                for(int y=0;y<area->height;++y) for(int x=area->width-1;x>maxx;--x) if(area->doorleaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { maxx=x;break; }
+                area->doorleaf_w=maxx>area->doorleaf_hinge ? maxx-area->doorleaf_hinge+1 : 0;
+                area->doorleaf_left=true;
+            }
         }
         if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
         if(area->occlude_file[0]) area->occlude=load_rgba(roots,count,name,area->occlude_file,true,area->width,area->height);

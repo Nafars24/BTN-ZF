@@ -1122,6 +1122,21 @@ static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y
     return true;
 }
 /* Door and exit transitions: kind 1 = walk through an opening door then fade, kind 2 = plain fade. */
+/* Nearest piece of furniture the player can look at (-1 when none, or when the door is closer). */
+static int carea_interact_index(const HmbtnScenePreview *s)
+{
+    int best=-1,best_d=0;
+    if(s->carea.door_target[0]) {
+        const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y,reach=s->carea.door_radius*3;
+        if(dx*dx+dy*dy<=reach*reach) return -1;
+    }
+    for(int i=0;i<s->carea.interact_count;++i) {
+        const int dx=s->carea_x-s->carea.interact[i].x,dy=s->carea_y-s->carea.interact[i].y,reach=s->carea.interact[i].radius*3;
+        const int d=dx*dx+dy*dy;
+        if(d<=reach*reach && (best<0 || d<best_d)) { best=i;best_d=d; }
+    }
+    return best;
+}
 static void custom_area_leave(HmbtnScenePreview *s);
 static void custom_area_door_sound(HmbtnScenePreview *s,unsigned id)
 {
@@ -1260,6 +1275,8 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
     } else if(!leave && s->claire.present && (input.pressed&HMBTN_PAD_CROSS)
             && (s->claire.x-s->carea_x)*(s->claire.x-s->carea_x)+(s->claire.y-s->carea_y)*(s->claire.y-s->carea_y)<=130*130) {
         if(!carea_claire_talk(s,error,size)) return false;
+    } else if(!leave && (input.pressed&HMBTN_PAD_CROSS) && carea_interact_index(s)>=0) {
+        if(!carea_say(s,s->carea.interact[carea_interact_index(s)].text,error,size)) return false;
     } else if(!leave && s->carea.door_target[0]) {
         const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
         const int reach=s->carea.door_radius*3;
@@ -1325,6 +1342,18 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
             const size_t src=((size_t)dy*(size_t)aw+(size_t)dx)*4;
             const unsigned al=s->carea.dooropen[src+3];
             if(al) for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->carea_view[i*4+c]*(255-al)+127)/255);
+            if(s->carea.doorleaf && s->carea.doorleaf_left) { /* hinge on the left: the leaf narrows towards it and its free edge drops towards the viewer */
+                const float wf=(float)lw*(cs>0.12f ? cs : 0.12f);
+                if(dx<hinge || (float)(dx-hinge)>wf) continue;
+                const float u=(float)(dx-hinge)/wf;
+                const int sx=hinge+(int)(u*(float)lw),sy=dy-(int)(u*(float)lw*0.3f*sn);
+                if(sx<0 || sx>=aw || sy<0 || sy>=ah) continue;
+                const size_t ls=((size_t)sy*(size_t)aw+(size_t)sx)*4;
+                const unsigned la=s->carea.doorleaf[ls+3];
+                if(!la) continue;
+                for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((((s->carea.doorleaf[ls+c]*shade)>>8)*la+s->carea_view[i*4+c]*(255-la)+127)/255);
+                continue;
+            }
             if(!s->carea.doorleaf || dx>hinge || px>-1.0f) continue;
             const float u=(float)(hinge-dx)/(-px);
             if(u<0.0f || u>1.0f) continue;

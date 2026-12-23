@@ -8,3 +8,12 @@ size 1536 1024
 speed 4
 parent dermaga_penginapan 288 575
 gate 381 510 dermaga_penginapan 288 575 110
+# furniture yang bisa dilihat (tekan X di dekatnya): interact x y radius teks, '|' = baris baru
+interact 650 340 45 Meja tulis. Buku tamu penginapan|terbuka di halaman terakhir.
+interact 865 400 45 Lemari kayu besar. Isinya hanya|selimut cadangan.
+interact 995 500 45 Peti besi berisi barang tamu.|Terkunci rapat.
+interact 1150 600 50 Tempat tidur yang rapi.|Seprai nya wangi sabun laut.
+interact 930 720 50 Tempat tidur kosong.|Kamu belum merasa ngantuk.
+interact 860 830 40 Meja kecil di samping tempat tidur.
+interact 470 640 40 Peti hijau. Isinya handuk dan|sprei bersih.
+interact 215 480 40 Pintu kamar. Terkunci.|Mungkin untuk tamu lain.

@@ -10,3 +10,13 @@ speed 4
 parent dermaga 2840 1790
 # tangga ke lantai 2: pemicu di tengah anak tangga (radius kecil supaya keset tetap keluar ke dermaga)
 gate 445 478 dermaga_penginapan_lantai2 333 553 110
+# furniture yang bisa dilihat (tekan X di dekatnya): interact x y radius teks, '|' = baris baru
+interact 590 390 45 Perapian menyala hangat.|Batu bata nya masih hangat.
+interact 1050 520 45 Meja bar kayu yang licin.|Bekas gelas masih basah di sini.
+interact 930 370 45 Rak buku tua. Isinya buku|catatan pelaut dan peta laut.
+interact 910 730 45 Papan pengumuman.|'Dicari: pelaut untuk kapal barang|ke kota seberang.'
+interact 670 740 40 Peti hijau berisi persediaan.|Berat sekali, tidak bisa digeser.
+interact 680 500 45 Meja makan besar.|Ada bekas ikan bakar di piring.
+interact 500 600 45 Meja kecil dengan dua bangku.
+interact 880 620 45 Meja tempat nelayan biasa|bermain kartu.
+interact 1235 500 40 Pintu ke dapur. Terkunci dari|dalam.

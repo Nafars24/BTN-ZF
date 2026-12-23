@@ -38,6 +38,15 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"dooropen")) copy(a->dooropen_file,sizeof(a->dooropen_file),arg);
         else if(!strcmp(key,"props") && sscanf(line,"%*s %d",&v[0])==1) a->prop_area=v[0];
         else if(!strcmp(key,"parent") && sscanf(line,"%*s %31s %d %d",name2,&v[0],&v[1])==3) { copy(a->parent,sizeof(a->parent),name2);a->parent_x=v[0];a->parent_y=v[1]; }
+        else if(!strcmp(key,"interact") && a->interact_count<12) {
+            int off=0;
+            if(sscanf(line,"%*s %d %d %d %n",&v[0],&v[1],&v[2],&off)>=3 && off>0 && line[off]) {
+                const int i=a->interact_count++;
+                a->interact[i].x=v[0];a->interact[i].y=v[1];a->interact[i].radius=v[2];
+                copy(a->interact[i].text,sizeof(a->interact[i].text),line+off);
+                for(char *c=a->interact[i].text;*c;++c) if(*c=='|') *c='\n';
+            }
+        }
         else if(!strcmp(key,"gate") && a->gate_count<4) {
             v[4]=0;
             if(sscanf(line,"%*s %d %d %31s %d %d %d",&v[0],&v[1],name2,&v[2],&v[3],&v[4])>=5) { a->gate[a->gate_count].x=v[0];a->gate[a->gate_count].y=v[1];copy(a->gate[a->gate_count].target,32,name2);a->gate[a->gate_count].tx=v[2];a->gate[a->gate_count].ty=v[3];a->gate[a->gate_count].radius=v[4];++a->gate_count; }
