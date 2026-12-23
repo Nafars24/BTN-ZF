@@ -1417,8 +1417,14 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
             marks[mark_count++]=(HmbtnHdMark){image,fx,fy};
         } else hmbtn_custom_image_draw(image,fx,fy,s->pixels,320,240);
     }
-    if(s->carea_talk && !hmbtn_new_game_ui_draw(s->ui,&s->session->dialogue,s->session->runtime.ticks,s->pixels,error,size)) return false;
+    static uint8_t nodlg[320*240*4],dlg_hd[HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT*4];
+    bool dlg_saved=false;
+    if(s->carea_talk) {
+        memcpy(nodlg,s->pixels,sizeof(nodlg));
+        if(!hmbtn_new_game_ui_draw(s->ui,&s->session->dialogue,s->session->runtime.ticks,s->pixels,error,size)) return false;
+    }
     hmbtn_hd_compose_base(s->pixels,marks,mark_count,s->carea_view,s->hd_pixels);
+    if(s->carea_talk) { memcpy(dlg_hd,s->hd_pixels,sizeof(dlg_hd));dlg_saved=true; }
     if(s->carea.occlude) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) { /* buildings the player walks behind: put the picture back on top */
         const unsigned a=s->carea.occlude[(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH))];
         if(!a) continue;
@@ -1434,6 +1440,12 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         const unsigned a=s->carea.foreground[src+3];
         if(!a) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea.foreground[src+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+    }
+    if(dlg_saved) { /* the text box always stays on top of the occluding scenery */
+        for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
+            const size_t lo=((i/HMBTN_HD_WIDTH)/HMBTN_HD_SCALE*320+(i%HMBTN_HD_WIDTH)/HMBTN_HD_SCALE)*4;
+            if(memcmp(&nodlg[lo],&s->pixels[lo],4)!=0) memcpy(&s->hd_pixels[i*4],&dlg_hd[i*4],4);
+        }
     }
     for(int mk=0;mk<s->carea.marker_count;++mk) { /* "here" arrow: bobs above the spot, drawn over everything */
         const int bob=(int)(7.0f*sinf((float)s->session->runtime.ticks*0.11f));
