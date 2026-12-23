@@ -17,6 +17,7 @@ occludesort occlude_sort.png 8
 # objek yang bisa dilihat (tekan X di dekatnya)
 interact 2002 1135 65 Air mancur taman. Airnya jernih dan sejuk.|Ada beberapa koin tua di dasarnya.
 interact 990 610 65 Gazebo tua beratap biru. Tempat enak|untuk berteduh dari hujan.
+interact 3250 1040 65 Kios jajanan. Sepertinya tutup hari ini.|Ada toples permen di mejanya.
 interact 3100 1800 65 Meja piknik dengan payung bergaris.
 interact 1700 1760 65 Ayunan kayu. Rantainya masih kuat.
 interact 690 1245 65 Jembatan kayu kecil di atas kolam.|Airnya tenang dan berkilau.
