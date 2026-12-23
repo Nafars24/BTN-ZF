@@ -1126,8 +1126,8 @@ static bool custom_area_switch(HmbtnScenePreview *s,const char *name,int x,int y
 static int carea_interact_index(const HmbtnScenePreview *s)
 {
     int best=-1,best_d=0;
-    if(s->carea.door_target[0]) {
-        const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y,reach=s->carea.door_radius*3;
+    for(int d=0;d<s->carea.door_count;++d) {
+        const int dx=s->carea_x-s->carea.doors[d].x,dy=s->carea_y-s->carea.doors[d].y,reach=s->carea.doors[d].radius*3;
         if(dx*dx+dy*dy<=reach*reach) return -1;
     }
     for(int i=0;i<s->carea.interact_count;++i) {
@@ -1197,8 +1197,12 @@ static bool custom_area_trans_tick(HmbtnScenePreview *s,char *error,size_t size)
         char name[32];snprintf(name,sizeof(name),"%s",s->carea_trans_target);
         hmbtn_world_props_set_door_open(false);s->carea_door=0;
         const bool to_parent=!door;
+        char from[32];snprintf(from,sizeof(from),"%s",s->carea.name);
         const int px=to_parent ? s->carea.parent_x : -1,py=to_parent ? s->carea.parent_y : -1;
         if(!custom_area_switch(s,name,px,py)) { s->carea_trans=0;s->carea_fade=0;return true; }
+        if(to_parent) {
+            for(int d=0;d<s->carea.door_count;++d) if(!strcmp(s->carea.doors[d].target,from)) { hmbtn_custom_area_select_door(&s->carea,d);break; }
+        }
         if(to_parent) { s->carea_facing=0;hmbtn_world_props_set_door_open(s->carea.door_target[0]!=0);s->carea_door=s->carea.door_target[0] ? 1.0f : 0.0f; }
         else s->carea_facing=2;
         s->carea_sprite=(HmbtnAnimationPlayer){0,(uint16_t)s->carea_facing,0};
@@ -1277,10 +1281,14 @@ static bool custom_area_tick(HmbtnScenePreview *s,HmbtnLogicalInput input,char *
         if(!carea_claire_talk(s,error,size)) return false;
     } else if(!leave && (input.pressed&HMBTN_PAD_CROSS) && carea_interact_index(s)>=0) {
         if(!carea_say(s,s->carea.interact[carea_interact_index(s)].text,error,size)) return false;
-    } else if(!leave && s->carea.door_target[0]) {
-        const int dx=s->carea_x-s->carea.door_x,dy=s->carea_y-s->carea.door_y;
-        const int reach=s->carea.door_radius*3;
-        if((input.pressed&HMBTN_PAD_CROSS) && dx*dx+dy*dy<=reach*reach) {
+    } else if(!leave && s->carea.door_count>0 && (input.pressed&HMBTN_PAD_CROSS)) {
+        int near=-1,near_d=0;
+        for(int d=0;d<s->carea.door_count;++d) {
+            const int dx=s->carea_x-s->carea.doors[d].x,dy=s->carea_y-s->carea.doors[d].y,reach=s->carea.doors[d].radius*3,dd=dx*dx+dy*dy;
+            if(dd<=reach*reach && (near<0 || dd<near_d)) { near=d;near_d=dd; }
+        }
+        if(near>=0) {
+            hmbtn_custom_area_select_door(&s->carea,near);
             HmbtnClaireStop cur,prev;
             carea_claire_clock(s,&cur,&prev);
             const unsigned now=g->game.clock.hour*60u+g->game.clock.minute;

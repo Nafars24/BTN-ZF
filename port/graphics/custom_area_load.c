@@ -44,19 +44,23 @@ bool hmbtn_custom_area_load(const char *const *roots,unsigned count,const char *
         if(!ok) { SDL_Log("Custom area %s: bad area.txt",path);continue; }
         area->mask=load_rgba(roots,count,name,area->mask_file,true,area->width,area->height);
         for(int i=0;i<HMBTN_AREA_TIMES;++i) if(area->file[i][0]) area->rgba[i]=load_rgba(roots,count,name,area->file[i],false,area->width,area->height);
-        if(area->dooropen_file[0]) area->dooropen=load_rgba(roots,count,name,area->dooropen_file,false,area->width,area->height);
-        if(area->doorleaf_file[0]) area->doorleaf=load_rgba(roots,count,name,area->doorleaf_file,false,area->width,area->height);
-        if(area->doorleaf) { /* width of the cut-out leaf, counted from the hinge */
-            int minx=area->width;
-            for(int y=0;y<area->height;++y) for(int x=0;x<area->width && x<minx;++x) if(area->doorleaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { minx=x;break; }
-            if(minx<area->doorleaf_hinge) area->doorleaf_w=area->doorleaf_hinge-minx;
+        for(int d=0;d<area->door_count;++d) {
+            if(area->doors[d].open_file[0]) area->doors[d].open=load_rgba(roots,count,name,area->doors[d].open_file,false,area->width,area->height);
+            if(area->doors[d].leaf_file[0]) area->doors[d].leaf=load_rgba(roots,count,name,area->doors[d].leaf_file,false,area->width,area->height);
+            const uint8_t *leaf=area->doors[d].leaf;const int hinge=area->doors[d].hinge;
+            if(!leaf) continue;
+            int minx=area->width,maxx=0; /* width of the cut-out leaf, counted from the hinge */
+            for(int y=0;y<area->height;++y) {
+                for(int x=0;x<area->width && x<minx;++x) if(leaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { minx=x;break; }
+            }
+            if(minx<hinge) area->doors[d].leaf_w=hinge-minx;
             else { /* hinge on the left edge: the leaf lies to the right of it */
-                int maxx=0;
-                for(int y=0;y<area->height;++y) for(int x=area->width-1;x>maxx;--x) if(area->doorleaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { maxx=x;break; }
-                area->doorleaf_w=maxx>area->doorleaf_hinge ? maxx-area->doorleaf_hinge+1 : 0;
-                area->doorleaf_left=true;
+                for(int y=0;y<area->height;++y) for(int x=area->width-1;x>maxx;--x) if(leaf[((size_t)y*(size_t)area->width+(size_t)x)*4+3]) { maxx=x;break; }
+                area->doors[d].leaf_w=maxx>hinge ? maxx-hinge+1 : 0;
+                area->doors[d].left=true;
             }
         }
+        if(area->door_count) hmbtn_custom_area_select_door(area,0);
         if(area->foreground_file[0]) area->foreground=load_rgba(roots,count,name,area->foreground_file,false,area->width,area->height);
         if(area->occsort_file[0]) area->occsort=load_rgba(roots,count,name,area->occsort_file,true,area->width,area->height);
         if(area->occlude_file[0]) area->occlude=load_rgba(roots,count,name,area->occlude_file,true,area->width,area->height);

@@ -30,7 +30,8 @@ typedef struct HmbtnCustomArea {
     struct { int x,y;char target[32];int tx,ty,radius; } gate[4];int gate_count; /* exit zones that lead to a neighbouring area (nearest one wins; radius>0: only when the player is that close, otherwise the normal parent exit applies) */
     struct { int x,y; } marker[4];int marker_count; /* bouncing arrow over a spot (backdrop pixels, the tip points at x,y) */
     struct { int x,y,radius;char text[160]; } interact[12];int interact_count; /* furniture: X nearby shows a line of text ('|' = new line) */
-    char door_target[32];int door_x,door_y,door_radius; /* walking into this spot enters another custom area */
+    char door_target[32];int door_x,door_y,door_radius; /* the ACTIVE door (see doors[]): walking into this spot enters another custom area */
+    struct { int x,y,radius;char target[32];char open_file[64],leaf_file[64];int hinge;uint8_t *open,*leaf;int leaf_w;bool left; } doors[3];int door_count; /* every door of the area; dooropen/doorleaf lines apply to the next door line */
     /* filled by the host loader */
     uint8_t *rgba[HMBTN_AREA_TIMES];    /* HMBTN_AREA_W*HMBTN_AREA_H*4, NULL if the file is absent */
     uint8_t *foreground;                /* optional, same size, drawn over characters */
@@ -38,6 +39,8 @@ typedef struct HmbtnCustomArea {
     uint8_t *occlude;                   /* optional grey mask, same size: where >0 the backdrop is drawn again over characters (things the player walks behind) */
     uint8_t *mask;                      /* HMBTN_AREA_W*HMBTN_AREA_H */
 } HmbtnCustomArea;
+/* Makes doors[i] the active door (door_x/y/radius/target and the swing images). */
+void hmbtn_custom_area_select_door(HmbtnCustomArea *area,int i);
 bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *area);
 void hmbtn_custom_area_free(HmbtnCustomArea *area);
 /* Loads assets/custom_areas/<name> from the first root that has it. */

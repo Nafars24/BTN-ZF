@@ -52,7 +52,13 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
             v[4]=0;
             if(sscanf(line,"%*s %d %d %31s %d %d %d",&v[0],&v[1],name2,&v[2],&v[3],&v[4])>=5) { a->gate[a->gate_count].x=v[0];a->gate[a->gate_count].y=v[1];copy(a->gate[a->gate_count].target,32,name2);a->gate[a->gate_count].tx=v[2];a->gate[a->gate_count].ty=v[3];a->gate[a->gate_count].radius=v[4];++a->gate_count; }
         }
-        else if(!strcmp(key,"door") && sscanf(line,"%*s %d %d %d %31s",&v[0],&v[1],&v[2],name2)==4) { a->door_x=v[0];a->door_y=v[1];a->door_radius=v[2];copy(a->door_target,sizeof(a->door_target),name2); }
+        else if(!strcmp(key,"door") && a->door_count<3 && sscanf(line,"%*s %d %d %d %31s",&v[0],&v[1],&v[2],name2)==4) {
+            const int i=a->door_count++;
+            a->doors[i].x=v[0];a->doors[i].y=v[1];a->doors[i].radius=v[2];copy(a->doors[i].target,sizeof(a->doors[i].target),name2);
+            copy(a->doors[i].open_file,sizeof(a->doors[i].open_file),a->dooropen_file);copy(a->doors[i].leaf_file,sizeof(a->doors[i].leaf_file),a->doorleaf_file);
+            a->doors[i].hinge=a->doorleaf_hinge;a->dooropen_file[0]=0;a->doorleaf_file[0]=0;a->doorleaf_hinge=0;
+            if(i==0) hmbtn_custom_area_select_door(a,0);
+        }
         else if(!strcmp(key,"entrance") && sscanf(line,"%*s %d %d %d %d",&v[0],&v[1],&v[2],&v[3])==4) {
             a->entrance_area=v[0];a->entrance_x=v[1];a->entrance_z=v[2];a->entrance_radius=v[3];
         }
@@ -63,11 +69,18 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
     return a->name[0] && a->file[HMBTN_AREA_DAY][0] && a->mask_file[0];
 }
 
+void hmbtn_custom_area_select_door(HmbtnCustomArea *a,int i)
+{
+    if(i<0 || i>=a->door_count) return;
+    a->door_x=a->doors[i].x;a->door_y=a->doors[i].y;a->door_radius=a->doors[i].radius;
+    copy(a->door_target,sizeof(a->door_target),a->doors[i].target);
+    a->dooropen=a->doors[i].open;a->doorleaf=a->doors[i].leaf;a->doorleaf_hinge=a->doors[i].hinge;a->doorleaf_w=a->doors[i].leaf_w;a->doorleaf_left=a->doors[i].left;
+}
 void hmbtn_custom_area_free(HmbtnCustomArea *a)
 {
     if(!a) return;
     for(int i=0;i<HMBTN_AREA_TIMES;++i) free(a->rgba[i]);
-    free(a->foreground);free(a->occlude);free(a->occsort);free(a->dooropen);free(a->doorleaf);free(a->mask);
+    free(a->foreground);free(a->occlude);free(a->occsort);for(int i=0;i<a->door_count;++i) { free(a->doors[i].open);free(a->doors[i].leaf); }free(a->mask);
     memset(a,0,sizeof(*a));
 }
 

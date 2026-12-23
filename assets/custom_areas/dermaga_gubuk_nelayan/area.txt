@@ -1,0 +1,22 @@
+# Gubuk nelayan (dermaga). Gambar Gemini; mask dari tata letak furniture.
+name dermaga_gubuk_nelayan
+backdrop day interior_day.png
+mask mask.png
+props 241
+spawn 518 598
+size 1536 1024
+speed 4
+# keluar lewat keset -> depan pintu gubuk di dermaga
+parent dermaga 1320 1160
+# perabot yang menutupi MC saat dia berdiri di belakangnya (nilai*4 = batas y kaki)
+occludesort occlude_sort.png
+# furniture yang bisa dilihat (tekan X di dekatnya): interact x y radius teks, '|' = baris baru
+interact 650 440 45 Kasur tambal sulam. Sprei nya bau|garam laut dan asap kayu.
+interact 470 470 45 Peti tua berpita besi.|Isinya jala cadangan dan kail.
+interact 900 440 45 Meja kerja. Ada tali, pisau|kecil dan umpan setengah jadi.
+interact 1080 540 45 Kompor besi. Masih ada sisa|hangat dari sarapan pagi.
+interact 760 580 45 Meja makan kayu. Bekas ikan|bakar dan secangkir kopi dingin.
+interact 790 480 40 Kursi kayu yang sudah aus.
+interact 845 620 40 Bangku kecil.
+interact 830 730 45 Keranjang penuh jaring.|Baunya khas laut.
+interact 1230 520 45 Jaring ikan tergantung di dinding.|Ada beberapa lubang yang ditambal.

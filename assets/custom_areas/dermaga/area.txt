@@ -12,8 +12,13 @@ size 5263 2174
 gate 3735 1000 recreation_park 400 400
 gate 3880 1665 town_entrance 400 400
 occlude occlude.png
-# pintu penginapan (tekan X di depan pintu)
-door 2815 1695 50 dermaga_penginapan
-# animasi pintu: bagian dalam yang gelap + daun pintu yang terayun (engsel di sisi kiri pintu)
+# pintu (tekan X di depan pintu). dooropen/doorleaf berlaku untuk baris door sesudahnya:
+# bagian dalam yang terang + daun pintu yang membuka keluar (engsel di sisi kiri pintu).
+# penginapan
 dooropen door_open.png
 doorleaf door_leaf.png 2805
+door 2815 1695 50 dermaga_penginapan
+# gubuk nelayan
+dooropen door_open2.png
+doorleaf door_leaf2.png 1289
+door 1318 1120 50 dermaga_gubuk_nelayan
