@@ -16,9 +16,9 @@ gate 3350 110 wealthy_district 400 400
 occludesort occlude_sort.png 8
 # objek yang bisa dilihat (tekan X di dekatnya)
 interact 2002 1135 65 Air mancur taman. Airnya jernih dan sejuk.|Ada beberapa koin tua di dasarnya.
-interact 930 670 65 Gazebo tua beratap biru. Tempat enak|untuk berteduh dari hujan.
-interact 3320 1060 65 Kios jajanan. Sepertinya tutup hari ini.|Ada toples permen di mejanya.
-interact 3060 1770 65 Meja piknik dengan payung bergaris.
-interact 1860 1690 65 Ayunan kayu. Rantainya masih kuat.
-interact 1175 1255 65 Papan petunjuk: panah ke kiri 'Dermaga',|panah ke kanan 'Kota'.
+interact 990 610 65 Gazebo tua beratap biru. Tempat enak|untuk berteduh dari hujan.
+interact 3080 1225 65 Kios jajanan. Sepertinya tutup hari ini.|Ada toples permen di mejanya.
+interact 3100 1800 65 Meja piknik dengan payung bergaris.
+interact 1700 1760 65 Ayunan kayu. Rantainya masih kuat.
+interact 1195 1220 65 Papan petunjuk: panah ke kiri 'Dermaga',|panah ke kanan 'Kota'.
 interact 690 1245 65 Jembatan kayu kecil di atas kolam.|Airnya tenang dan berkilau.
