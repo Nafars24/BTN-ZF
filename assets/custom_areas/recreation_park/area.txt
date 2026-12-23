@@ -1,0 +1,14 @@
+# Recreation Park (Gemini, 4000x2000). Tanah kosong dulu: plaza batu + air mancur + kolam; objek lain menyusul.
+name recreation_park
+backdrop dawn dawn.png
+backdrop day day.png
+backdrop dusk dusk.png
+backdrop night night.png
+mask mask.png
+spawn 300 1735
+speed 6
+size 4000 2000
+# gate x y target spawn_x spawn_y (terdekat dengan zona keluar yang menang; tertutup sampai folder areanya ada)
+gate 100 1800 dermaga 3600 1070
+gate 3950 1750 town_entrance 400 400
+gate 3350 110 wealthy_district 400 400

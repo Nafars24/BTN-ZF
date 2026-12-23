@@ -9,7 +9,7 @@ spawn 2249 1586
 speed 6
 size 5263 2174
 # gate x y target spawn_x spawn_y (nearest gate to the exit zone decides; closed until the area folder exists)
-gate 3735 1000 recreation_park 400 400
+gate 3735 1000 recreation_park 300 1735
 gate 3880 1665 town_entrance 400 400
 occlude occlude.png
 # pintu (tekan X di depan pintu). dooropen/doorleaf berlaku untuk baris door sesudahnya:
