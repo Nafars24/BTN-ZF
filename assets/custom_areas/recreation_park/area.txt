@@ -1,4 +1,4 @@
-# Recreation Park (Gemini, 4000x2000). Tanah kosong dulu: plaza batu + air mancur + kolam; objek lain menyusul.
+# Recreation Park (Gemini, 4000x2000): tanah + objek (air mancur, gazebo, kios, jembatan, pohon, dll). Gerbang (lengkung) menyusul.
 name recreation_park
 backdrop dawn dawn.png
 backdrop day day.png
@@ -12,3 +12,13 @@ size 4000 2000
 gate 100 1800 dermaga 3600 1070
 gate 3950 1750 town_entrance 400 400
 gate 3350 110 wealthy_district 400 400
+# perabot yang menutupi MC saat dia berdiri di belakangnya (nilai*8 = batas y kaki)
+occludesort occlude_sort.png 8
+# objek yang bisa dilihat (tekan X di dekatnya)
+interact 2002 1135 65 Air mancur taman. Airnya jernih dan sejuk.|Ada beberapa koin tua di dasarnya.
+interact 930 670 65 Gazebo tua beratap biru. Tempat enak|untuk berteduh dari hujan.
+interact 3320 1060 65 Kios jajanan. Sepertinya tutup hari ini.|Ada toples permen di mejanya.
+interact 3060 1770 65 Meja piknik dengan payung bergaris.
+interact 1860 1690 65 Ayunan kayu. Rantainya masih kuat.
+interact 1175 1255 65 Papan petunjuk: panah ke kiri 'Dermaga',|panah ke kanan 'Kota'.
+interact 690 1245 65 Jembatan kayu kecil di atas kolam.|Airnya tenang dan berkilau.

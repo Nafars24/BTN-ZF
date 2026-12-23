@@ -1432,7 +1432,7 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
     }
     if(s->carea.occsort) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) { /* furniture: covers the player only while he stands behind it */
         const unsigned v=s->carea.occsort[(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH))];
-        if(!v || s->carea_y>=(int)v*4) continue;
+        if(!v || s->carea_y>=(int)v*(s->carea.occsort_scale>0 ? s->carea.occsort_scale : 4)) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=s->carea_view[i*4+c];
     }
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {

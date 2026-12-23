@@ -29,7 +29,7 @@ bool hmbtn_custom_area_parse(const char *text,HmbtnCustomArea *a)
         else if(!strcmp(key,"mask")) copy(a->mask_file,sizeof(a->mask_file),arg);
         else if(!strcmp(key,"foreground")) copy(a->foreground_file,sizeof(a->foreground_file),arg);
         else if(!strcmp(key,"marker") && a->marker_count<4 && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->marker[a->marker_count].x=v[0];a->marker[a->marker_count++].y=v[1]; }
-        else if(!strcmp(key,"occludesort")) copy(a->occsort_file,sizeof(a->occsort_file),arg);
+        else if(!strcmp(key,"occludesort")) { char f[64];int sc=4;if(sscanf(line,"%*s %63s %d",f,&sc)>=1) { copy(a->occsort_file,sizeof(a->occsort_file),f);a->occsort_scale=sc>0 ? sc : 4; } }
         else if(!strcmp(key,"occlude")) copy(a->occlude_file,sizeof(a->occlude_file),arg);
         else if(!strcmp(key,"spawn") && sscanf(line,"%*s %d %d",&v[0],&v[1])==2) { a->spawn_x=v[0];a->spawn_y=v[1]; }
         else if(!strcmp(key,"speed") && sscanf(line,"%*s %d",&v[0])==1) a->speed=v[0]<1 ? 1 : v[0]>8 ? 8 : v[0];
