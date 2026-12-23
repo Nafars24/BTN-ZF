@@ -17,3 +17,5 @@ interact 930 720 50 Tempat tidur kosong.|Kamu belum merasa ngantuk.
 interact 860 830 40 Meja kecil di samping tempat tidur.
 interact 470 640 40 Peti hijau. Isinya handuk dan|sprei bersih.
 interact 215 480 40 Pintu kamar. Terkunci.|Mungkin untuk tamu lain.
+# perabot yang menutupi MC saat dia berdiri di belakangnya (nilai*4 = batas y kaki)
+occludesort occlude_sort.png

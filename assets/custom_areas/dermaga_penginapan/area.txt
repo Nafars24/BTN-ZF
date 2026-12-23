@@ -20,3 +20,5 @@ interact 680 500 45 Meja makan besar.|Ada bekas ikan bakar di piring.
 interact 500 600 45 Meja kecil dengan dua bangku.
 interact 880 620 45 Meja tempat nelayan biasa|bermain kartu.
 interact 1235 500 40 Pintu ke dapur. Terkunci dari|dalam.
+# perabot yang menutupi MC saat dia berdiri di belakangnya (nilai*4 = batas y kaki)
+occludesort occlude_sort.png

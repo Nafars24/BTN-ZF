@@ -1342,11 +1342,14 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
             const size_t src=((size_t)dy*(size_t)aw+(size_t)dx)*4;
             const unsigned al=s->carea.dooropen[src+3];
             if(al) for(int c=0;c<3;++c) s->carea_view[i*4+c]=(uint8_t)((s->carea.dooropen[src+c]*al+s->carea_view[i*4+c]*(255-al)+127)/255);
-            if(s->carea.doorleaf && s->carea.doorleaf_left) { /* hinge on the left: the leaf narrows towards it and its free edge drops towards the viewer */
-                const float wf=(float)lw*(cs>0.12f ? cs : 0.12f);
-                if(dx<hinge || (float)(dx-hinge)>wf) continue;
-                const float u=(float)(dx-hinge)/wf;
-                const int sx=hinge+(int)(u*(float)lw),sy=dy-(int)(u*(float)lw*0.3f*sn);
+            if(s->carea.doorleaf && s->carea.doorleaf_left) { /* hinge on the left: the leaf swings out towards the viewer, to the lower left */
+                const float fxe=(float)lw*(cs-0.9f*sn);       /* where the free edge ends up, relative to the hinge */
+                const float lo=fxe<0.0f ? fxe : 0.0f,hi=fxe<0.0f ? 0.0f : fxe;
+                const float rx=(float)(dx-hinge);
+                if(rx<lo || rx>hi || (hi-lo)<1.0f) continue;
+                const float u=rx/fxe;
+                if(u<0.0f || u>1.0f) continue;
+                const int sx=hinge+(int)(u*(float)lw),sy=dy-(int)(u*(float)lw*(0.29f*(cs-1.0f)+0.45f*sn));
                 if(sx<0 || sx>=aw || sy<0 || sy>=ah) continue;
                 const size_t ls=((size_t)sy*(size_t)aw+(size_t)sx)*4;
                 const unsigned la=s->carea.doorleaf[ls+3];
@@ -1412,6 +1415,11 @@ static bool custom_area_draw(HmbtnScenePreview *s,SDL_Renderer *renderer,char *e
         const unsigned a=s->carea.occlude[(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH))];
         if(!a) continue;
         for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=(uint8_t)((s->carea_view[(size_t)(i)*4+c]*a+s->hd_pixels[i*4+c]*(255-a)+127)/255);
+    }
+    if(s->carea.occsort) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) { /* furniture: covers the player only while he stands behind it */
+        const unsigned v=s->carea.occsort[(size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH))];
+        if(!v || s->carea_y>=(int)v*4) continue;
+        for(int c=0;c<3;++c) s->hd_pixels[i*4+c]=s->carea_view[i*4+c];
     }
     if(s->carea.foreground) for(size_t i=0;i<(size_t)HMBTN_HD_WIDTH*HMBTN_HD_HEIGHT;++i) {
         const size_t src=((size_t)(cam_y+(int)(i/HMBTN_HD_WIDTH))*(size_t)aw+(size_t)(cam_x+(int)(i%HMBTN_HD_WIDTH)))*4;

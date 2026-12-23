@@ -18,7 +18,7 @@ static inline int hmbtn_area_h_(int h) { return h>0 ? h : 720; }
 typedef struct HmbtnCustomArea {
     char name[32];
     char file[HMBTN_AREA_TIMES][64];   /* backdrop file per time of day */
-    char mask_file[64],foreground_file[64],occlude_file[64];
+    char mask_file[64],foreground_file[64],occlude_file[64],occsort_file[64];
     int spawn_x,spawn_y,speed,player_scale; /* player_scale: percent of the normal sprite size */
     int width,height;                   /* backdrop size in pixels (default 960x720); larger areas scroll */
     int entrance_area,entrance_x,entrance_z,entrance_radius;
@@ -34,6 +34,7 @@ typedef struct HmbtnCustomArea {
     /* filled by the host loader */
     uint8_t *rgba[HMBTN_AREA_TIMES];    /* HMBTN_AREA_W*HMBTN_AREA_H*4, NULL if the file is absent */
     uint8_t *foreground;                /* optional, same size, drawn over characters */
+    uint8_t *occsort;                   /* optional grey mask: value*4 = feet y; furniture is drawn over the player only while his feet are above that line */
     uint8_t *occlude;                   /* optional grey mask, same size: where >0 the backdrop is drawn again over characters (things the player walks behind) */
     uint8_t *mask;                      /* HMBTN_AREA_W*HMBTN_AREA_H */
 } HmbtnCustomArea;
